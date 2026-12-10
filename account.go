@@ -33,6 +33,8 @@ type CreditGrant struct {
 type Account struct {
 	Name     string `json:"name"`
 	AdminKey string `json:"admin_key"`
+	// OrganizationID 是 Admin Key 所属的 OpenAI 组织，HTTP 服务按它区分账户
+	OrganizationID string `json:"organization_id"`
 	// MonthlyAmount 是订阅每次续费发放的赠金整额
 	MonthlyAmount float64 `json:"monthly_amount"`
 	// Grants 是校准时从 Credit grants 接口读到的订阅赠金

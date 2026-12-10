@@ -45,7 +45,8 @@ var client = &grantmeter.Client{}
 
 // report 是一个账户的查询结果，失败时只有名称与原因
 type report struct {
-	Name string `json:"name"`
+	Name           string `json:"name"`
+	OrganizationID string `json:"organization_id"`
 	*grantmeter.Status
 	Error string `json:"error,omitempty"`
 }
@@ -141,6 +142,7 @@ func addAccount(ctx context.Context, file *accountFile, args []string) (err erro
 	}
 
 	account.AdminKey = adminKey
+	account.OrganizationID = organization.ID
 	account.MonthlyAmount = monthlyAmount
 
 	err = file.save()
@@ -306,6 +308,7 @@ func showStatus(ctx context.Context, file *accountFile, args []string) (err erro
 // newReport 查询一个账户的额度，失败原因记入 Error
 func newReport(ctx context.Context, account grantmeter.Account, now time.Time) (current report) {
 	current.Name = account.Name
+	current.OrganizationID = account.OrganizationID
 
 	status, err := client.Status(ctx, account, now)
 	if err != nil {
@@ -321,6 +324,7 @@ func newReport(ctx context.Context, account grantmeter.Account, now time.Time) (
 // printReport 按固定宽度的标签逐行输出一个账户的额度
 func printReport(current report, now time.Time) {
 	fmt.Println(current.Name)
+	fmt.Printf("  Org         %s\n", current.OrganizationID)
 
 	if current.Status == nil {
 		fmt.Printf("  Error       %s\n", current.Error)

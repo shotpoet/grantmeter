@@ -28,9 +28,9 @@
 
 1. 在 NewAPI 能访问的网络里运行 `grantmeter serve`，例如作为同一个 Docker Compose 项目里与 NewAPI 并列的服务，NewAPI 按 `http://grantmeter:2920` 访问。见 [HTTP 服务](../README.zh-CN.md#http-服务)
 2. 按 [README](../README.zh-CN.md#每个账户需要的信息) 为每个 OpenAI 账户添加并校准一个 grantmeter 账户
-3. 在 NewAPI 里为每个 OpenAI 账户建一个「高级自定义」类型的渠道：渠道地址填 `https://api.openai.com`，密钥填 OpenAI 的 API Key，为每个要转发的接口加一条路由，再加一条指向对应 grantmeter 账户的「余额查询」路由
+3. 在 NewAPI 里为每个 OpenAI 账户建一个「高级自定义」类型的渠道：渠道地址填 `https://api.openai.com`，密钥填 OpenAI 的 API Key，为每个要转发的接口加一条路由，再加一条指向 grantmeter 的「余额查询」路由，用请求头 `OpenAI-Organization` 发送该账户的组织 ID。组织 ID 即 `grantmeter add` 与 `grantmeter status` 输出里的 `Org`
 
-名为 `main` 的账户对应的渠道设置：
+组织为 `org-AbCdEf0123456789abcdef` 的账户对应的渠道设置：
 
 ```json
 {
@@ -41,15 +41,15 @@
       { "incoming_path": "/v1/images/generations", "upstream_path": "/v1/images/generations" },
       {
         "incoming_path": "/v1/dashboard/billing/credit_grants",
-        "upstream_path": "http://grantmeter:2920/main/v1/dashboard/billing/credit_grants",
-        "auth": { "type": "none" }
+        "upstream_path": "http://grantmeter:2920/v1/dashboard/billing/credit_grants",
+        "auth": { "type": "header", "name": "OpenAI-Organization", "value": "org-AbCdEf0123456789abcdef" }
       }
     ]
   }
 }
 ```
 
-转发路由按渠道实际提供的接口列出。每个渠道的余额查询路由指向各自的账户名称。`auth` 设为 `none` 时，NewAPI 不会把 OpenAI 密钥发给 grantmeter。
+转发路由按渠道实际提供的接口列出。各渠道的 `upstream_path` 相同，组织 ID 各填各的。在路由编辑器里对应「余额查询」页签，认证选「请求头」。这样配置时 NewAPI 只发送这个请求头，不会把 OpenAI 密钥发给 grantmeter。
 
 配置后在 NewAPI 的渠道列表里查询该渠道的余额即可核对。
 
