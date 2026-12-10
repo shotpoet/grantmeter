@@ -185,6 +185,28 @@ func (f *accountFile) upsertAccount(
 	return
 }
 
+// renameAccount 修改账户名称，新名称须合法且未被其他账户使用
+func (f *accountFile) renameAccount(account *grantmeter.Account, name string) (err error) {
+	if name == account.Name {
+		return
+	}
+
+	if !accountNamePattern.MatchString(name) {
+		err = fmt.Errorf("account name may only contain letters, digits, dots, underscores and hyphens: %s", name)
+		return
+	}
+
+	if f.find(name) != nil {
+		err = fmt.Errorf("an account named %s already exists", name)
+		return
+	}
+
+	account.Name = name
+	err = f.save()
+
+	return
+}
+
 // calibrate 用 Credit grants 接口的响应替换账户的校准数据，
 // 返回赠金笔数与响应里当前生效赠金的已用金额，后者用来对照按 Costs 算出的周期消耗
 func (f *accountFile) calibrate(account *grantmeter.Account, body []byte, now time.Time) (count int, pageUsed float64, err error) {

@@ -94,7 +94,8 @@ const en = {
   'add.done': 'Added {name}',
 
   'edit.title': 'Edit {name}',
-  'edit.description': 'Change the full monthly grant or replace the Admin Key.',
+  'edit.description':
+    'Change the name or the full monthly grant, or replace the Admin Key.',
   'edit.key': 'New Admin Key',
   'edit.keyHint': 'Leave empty to keep the current key.',
   'edit.submit': 'Save changes',
@@ -248,7 +249,7 @@ const zh: Record<MessageKey, string> = {
   'add.done': '已添加 {name}',
 
   'edit.title': '编辑 {name}',
-  'edit.description': '修改每月赠金整额，或更换 Admin Key。',
+  'edit.description': '修改名称、每月赠金整额，或更换 Admin Key。',
   'edit.key': '新的 Admin Key',
   'edit.keyHint': '留空则保留现有密钥。',
   'edit.submit': '保存',

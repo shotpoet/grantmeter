@@ -334,9 +334,10 @@ func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *h
 	writeJSON(writer, http.StatusOK, s.view(request, *file.find(name), lookup{refresh: true}))
 }
 
-// handleUpdateAccount 修改账户的每月赠金，带新的 Admin Key 时一并更换密钥
+// handleUpdateAccount 修改账户的名称与每月赠金，带新的 Admin Key 时一并更换密钥
 func (s *adminServer) handleUpdateAccount(writer http.ResponseWriter, request *http.Request, _ administrator) {
 	var body struct {
+		Name          string  `json:"name"`
 		MonthlyAmount float64 `json:"monthly_amount"`
 		AdminKey      string  `json:"admin_key"`
 	}
@@ -358,6 +359,14 @@ func (s *adminServer) handleUpdateAccount(writer http.ResponseWriter, request *h
 	if account == nil {
 		writeError(writer, http.StatusNotFound, "no such account")
 		return
+	}
+
+	if name := strings.TrimSpace(body.Name); name != "" {
+		err = file.renameAccount(account, name)
+		if err != nil {
+			writeError(writer, http.StatusBadRequest, err.Error())
+			return
+		}
 	}
 
 	adminKey := strings.TrimSpace(body.AdminKey)

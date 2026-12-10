@@ -146,10 +146,16 @@ grantmeter
 grantmeter -json main backup
 ```
 
-更新密钥或每月赠金时对同一名称再次执行 `add`，校准数据保留。删除账户：
+更新密钥或每月赠金时对同一名称再次执行 `add`，校准数据保留。修改账户名称，其余数据不变：
 
 ```bash
-grantmeter remove main
+grantmeter rename main primary
+```
+
+删除账户：
+
+```bash
+grantmeter remove primary
 ```
 
 终端输出的时间按本机时区显示并带时区偏移，JSON 中的时间为 RFC 3339 格式的 UTC 时间。有账户查询失败时退出码为 1。

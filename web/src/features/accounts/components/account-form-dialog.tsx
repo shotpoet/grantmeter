@@ -101,22 +101,20 @@ export function AccountFormDialog({
             onSubmit={form.handleSubmit((values) => save.mutate(values))}
             className='grid gap-4'
           >
-            {!editing && (
-              <FormField
-                control={form.control}
-                name='name'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('add.name')}</FormLabel>
-                    <FormControl>
-                      <Input placeholder='main' autoComplete='off' {...field} />
-                    </FormControl>
-                    <FormDescription>{t('add.nameHint')}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
+            <FormField
+              control={form.control}
+              name='name'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('add.name')}</FormLabel>
+                  <FormControl>
+                    <Input placeholder='main' autoComplete='off' {...field} />
+                  </FormControl>
+                  <FormDescription>{t('add.nameHint')}</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name='monthly_amount'

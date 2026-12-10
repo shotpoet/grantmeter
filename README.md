@@ -146,10 +146,16 @@ grantmeter
 grantmeter -json main backup
 ```
 
-To change the key or the monthly amount, run `add` again with the same name; the calibration data is kept. Remove an account:
+To change the key or the monthly amount, run `add` again with the same name; the calibration data is kept. Rename an account, keeping everything else:
 
 ```bash
-grantmeter remove main
+grantmeter rename main primary
+```
+
+Remove an account:
+
+```bash
+grantmeter remove primary
 ```
 
 Terminal output shows times in the local time zone with the offset. JSON times are UTC in RFC 3339. The exit code is 1 when any account could not be queried.

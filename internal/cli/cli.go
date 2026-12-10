@@ -24,6 +24,7 @@ Usage:
   grantmeter [status] [-json] [account...]   Show all accounts, or the named ones
   grantmeter add <account> <monthly-grant>   Add or update an account; the Admin Key is read from stdin
   grantmeter sync <account>                  Calibrate grants; the Credit grants response JSON is read from stdin
+  grantmeter rename <account> <new-name>     Rename an account
   grantmeter remove <account>                Remove an account
   grantmeter admin <email>                   Create a dashboard administrator or reset the password; prints the new password
   grantmeter serve                           Serve the balance API and the admin dashboard over HTTP
@@ -61,7 +62,7 @@ func Run(ctx context.Context, args []string) (err error) {
 
 	if len(args) > 0 {
 		switch args[0] {
-		case "status", "add", "sync", "remove", "admin":
+		case "status", "add", "sync", "rename", "remove", "admin":
 			command = args[0]
 			args = args[1:]
 		case "serve":
@@ -91,6 +92,8 @@ func Run(ctx context.Context, args []string) (err error) {
 		err = addAccount(ctx, file, args)
 	case "sync":
 		err = syncAccount(ctx, file, args)
+	case "rename":
+		err = renameAccount(file, args)
 	case "remove":
 		err = removeAccount(file, args)
 	case "admin":
@@ -198,6 +201,29 @@ func syncAccount(ctx context.Context, file *accountFile, args []string) (err err
 	if current.Status == nil {
 		err = errors.New(current.Error)
 	}
+
+	return
+}
+
+// renameAccount 修改账户名称
+func renameAccount(file *accountFile, args []string) (err error) {
+	if len(args) != 2 {
+		err = errors.New("usage: grantmeter rename <account> <new-name>")
+		return
+	}
+
+	account := file.find(args[0])
+	if account == nil {
+		err = fmt.Errorf("no account named %s", args[0])
+		return
+	}
+
+	err = file.renameAccount(account, args[1])
+	if err != nil {
+		return
+	}
+
+	fmt.Printf("Renamed %s to %s\n", args[0], args[1])
 
 	return
 }
