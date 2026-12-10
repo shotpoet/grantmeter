@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-grantmeter tracks the OpenAI API credits that come with a ChatGPT Pro or Business subscription: when the current grant was issued, when the next one arrives, how much has been spent in the cycle and how much is left. It handles any number of OpenAI accounts, prints JSON on request, and can serve each account's balance over HTTP in the OpenAI credit grants format, which [NewAPI](https://github.com/QuantumNous/new-api) reads as a channel balance.
+grantmeter tracks the OpenAI API credits that come with a ChatGPT Pro or Business subscription: when the current grant was issued, when the next one arrives, how much has been spent in the cycle and how much is left. It handles any number of OpenAI accounts and comes as a command-line tool, an [admin dashboard](#admin-dashboard) and an HTTP balance API in the OpenAI credit grants format, which [NewAPI](https://github.com/QuantumNous/new-api) reads as a channel balance.
 
 ```text
 $ grantmeter
@@ -44,7 +44,7 @@ With Go 1.27.5 or later:
 go install github.com/shotpoet/grantmeter/cmd/grantmeter@latest
 ```
 
-From a checkout, `make build` writes `bin/grantmeter`. A container image is published at `ghcr.io/shotpoet/grantmeter`; see [HTTP service](#http-service).
+This binary has the command-line tool and the balance API, without the dashboard. From a checkout, `make build` builds the dashboard with Node.js and pnpm and writes `bin/grantmeter` with everything in it. The container image `ghcr.io/shotpoet/grantmeter` also has everything; see [HTTP service](#http-service).
 
 ## What each account needs
 
@@ -156,7 +156,14 @@ Terminal output shows times in the local time zone with the offset. JSON times a
 
 ## HTTP service
 
-`grantmeter serve` answers with an account's balance in the shape of OpenAI's credit grants response. Every account is served at the same address; the `OpenAI-Organization` header, the one OpenAI's own API uses to select an organization, names the account by its organization ID:
+`grantmeter serve` starts two listeners with separate addresses:
+
+| Listener | Default address | Variable | Access |
+| --- | --- | --- | --- |
+| Balance API | `:2920` | `GRANTMETER_LISTEN` | No sign-in. For NewAPI and other services on an internal network |
+| Admin dashboard | `:2921` | `GRANTMETER_ADMIN_LISTEN` | Sign-in required. For people, through a reverse proxy |
+
+The balance API answers with an account's balance in the shape of OpenAI's credit grants response. Every account is served at the same address; the `OpenAI-Organization` header, the one OpenAI's own API uses to select an organization, names the account by its organization ID:
 
 ```text
 GET /v1/dashboard/billing/credit_grants
@@ -188,9 +195,9 @@ OpenAI-Organization: org-AbCdEf0123456789abcdef
 - Results are cached for one minute per account. The accounts file is read on every request, so `add` and `sync` take effect without a restart.
 - A request without the header gets 400, and an organization with no account gets 404. A failed OpenAI request gets 502 with the reason in `error.message`.
 - `GET /healthz` answers `ok`, and `grantmeter health` checks it from inside the container.
-- The service has no authentication. Run it on an internal network and do not publish its port.
+- The balance API has no authentication. Run it on an internal network and do not publish its port.
 
-It listens on `:2920`; set `GRANTMETER_LISTEN` to change that. With Docker Compose, using [deployments/compose.yaml](deployments/compose.yaml):
+With Docker Compose, using [deployments/compose.yaml](deployments/compose.yaml):
 
 ```bash
 mkdir -p data && sudo chown 65532:65532 data
@@ -209,6 +216,33 @@ pbpaste | docker compose exec -T grantmeter /grantmeter sync main
 ```
 
 [docs/newapi.md](docs/newapi.md) explains how to show these balances on NewAPI channels.
+
+## Admin dashboard
+
+The dashboard does in a browser what the commands do: it lists every account with its balance, adds, edits and removes accounts, calibrates an account from a pasted Credit grants response, and shows the values to enter in NewAPI for each account. It is available in English and Chinese, with light and dark themes. Admin Keys never leave the server; the dashboard shows only their last four characters.
+
+Create an administrator. The command prints a generated password, and running it again for the same email resets the password:
+
+```bash
+docker compose exec grantmeter /grantmeter admin you@example.com
+```
+
+Sign in, then change the email and the password under Settings.
+
+To serve the dashboard under a path of an existing site, set `GRANTMETER_ADMIN_BASE` to that path and proxy the path to the admin listener. For `/grantmeter` with nginx:
+
+```nginx
+location /grantmeter/ {
+    proxy_pass http://127.0.0.1:2921;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Passwords are stored as PBKDF2-SHA256 hashes. A session lasts seven days and ends when the password changes. After five failed sign-ins in a row, the source address has to wait five minutes.
+
+The dashboard is built on [shadcn-admin](https://github.com/satnaing/shadcn-admin).
 
 ## JSON fields
 

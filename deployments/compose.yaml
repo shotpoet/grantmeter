@@ -1,10 +1,16 @@
-# grantmeter 的 HTTP 服务。与 NewAPI 放在同一个 Compose 项目或同一个网络里，NewAPI 按 http://grantmeter:2920 访问，不对外发布端口
+# grantmeter 的两个 HTTP 服务：余额接口（2920）只在容器网络内使用，与 NewAPI 放在同一个 Compose 项目或同一个网络里，
+# NewAPI 按 http://grantmeter:2920 访问；后台管理（2921）只发布到本机回环地址，由反向代理对外提供
 # 账户配置文件在 ./data/accounts.json，目录须属于容器用户：chown 65532:65532 data
 services:
   grantmeter:
     image: ghcr.io/shotpoet/grantmeter:latest
     container_name: grantmeter
     restart: unless-stopped
+    ports:
+      - '127.0.0.1:2921:2921'
+    environment:
+      # 后台挂在反向代理的某个路径之下时填该路径，例如 /grantmeter；直接在根路径提供时删去这一项
+      GRANTMETER_ADMIN_BASE: /grantmeter
     volumes:
       - ./data:/data
     healthcheck:

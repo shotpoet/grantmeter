@@ -3,6 +3,7 @@ package cli
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,13 +25,16 @@ Usage:
   grantmeter add <account> <monthly-grant>   Add or update an account; the Admin Key is read from stdin
   grantmeter sync <account>                  Calibrate grants; the Credit grants response JSON is read from stdin
   grantmeter remove <account>                Remove an account
-  grantmeter serve                           Serve balances over HTTP in the OpenAI credit grants format
+  grantmeter admin <email>                   Create a dashboard administrator or reset the password; prints the new password
+  grantmeter serve                           Serve the balance API and the admin dashboard over HTTP
   grantmeter health                          Check the HTTP service on this host
   grantmeter version                         Print the version
 
 Environment:
-  GRANTMETER_CONFIG   Accounts file, default ~/.config/grantmeter/accounts.json
-  GRANTMETER_LISTEN   Listen address of serve, default :2920`
+  GRANTMETER_CONFIG         Accounts file, default ~/.config/grantmeter/accounts.json
+  GRANTMETER_LISTEN         Listen address of the balance API, default :2920
+  GRANTMETER_ADMIN_LISTEN   Listen address of the admin dashboard, default :2921
+  GRANTMETER_ADMIN_BASE     URL path the dashboard is served under, default /`
 
 // timeLayout 是终端输出的时间格式，按本机时区显示并带时区偏移
 const timeLayout = "2006-01-02 15:04:05 -07:00"
@@ -57,7 +61,7 @@ func Run(ctx context.Context, args []string) (err error) {
 
 	if len(args) > 0 {
 		switch args[0] {
-		case "status", "add", "sync", "remove":
+		case "status", "add", "sync", "remove", "admin":
 			command = args[0]
 			args = args[1:]
 		case "serve":
@@ -89,6 +93,8 @@ func Run(ctx context.Context, args []string) (err error) {
 		err = syncAccount(ctx, file, args)
 	case "remove":
 		err = removeAccount(file, args)
+	case "admin":
+		err = resetAdministrator(file, args)
 	default:
 		err = showStatus(ctx, file, args)
 	}
@@ -103,15 +109,10 @@ func addAccount(ctx context.Context, file *accountFile, args []string) (err erro
 		return
 	}
 
-	if !accountNamePattern.MatchString(args[0]) {
-		err = fmt.Errorf("account name may only contain letters, digits, dots, underscores and hyphens: %s", args[0])
-		return
-	}
-
 	var monthlyAmount float64
 
 	monthlyAmount, err = strconv.ParseFloat(args[1], 64)
-	if err != nil || monthlyAmount <= 0 {
+	if err != nil {
 		err = fmt.Errorf("monthly grant must be a US dollar amount greater than 0: %s", args[1])
 		return
 	}
@@ -123,37 +124,31 @@ func addAccount(ctx context.Context, file *accountFile, args []string) (err erro
 		return
 	}
 
-	// 读取所属组织，确认密钥有效
-	var organization grantmeter.Organization
+	var (
+		organization grantmeter.Organization
+		created      bool
+	)
 
-	organization, err = client.Organization(ctx, adminKey)
+	organization, created, err = file.upsertAccount(
+		ctx,
+		args[0],
+		monthlyAmount,
+		adminKey,
+	)
 	if err != nil {
 		return
 	}
 
 	action := "Updated"
-	account := file.find(args[0])
 
-	if account == nil {
+	if created {
 		action = "Added"
-
-		file.Accounts = append(file.Accounts, grantmeter.Account{Name: args[0]})
-		account = &file.Accounts[len(file.Accounts)-1]
-	}
-
-	account.AdminKey = adminKey
-	account.OrganizationID = organization.ID
-	account.MonthlyAmount = monthlyAmount
-
-	err = file.save()
-	if err != nil {
-		return
 	}
 
 	fmt.Printf(
 		"%s %s: organization %s (%s), monthly grant %s\n",
 		action,
-		account.Name,
+		args[0],
 		organization.Title,
 		organization.ID,
 		formatAmount(monthlyAmount),
@@ -182,32 +177,19 @@ func syncAccount(ctx context.Context, file *accountFile, args []string) (err err
 		return
 	}
 
-	var creditGrants []grantmeter.CreditGrant
+	var (
+		count    int
+		pageUsed float64
+	)
 
-	creditGrants, err = grantmeter.ParseCreditGrants([]byte(body))
-	if err != nil {
-		return
-	}
-
-	// 页面上的已用金额只累计当前生效的赠金，用来对照按 Costs 算出的周期消耗
 	now := time.Now()
-	pageUsed := 0.0
-	account.Grants = nil
 
-	for _, creditGrant := range creditGrants {
-		account.Grants = append(account.Grants, creditGrant.Grant)
-
-		if !now.Before(creditGrant.EffectiveAt) && now.Before(creditGrant.ExpiresAt) {
-			pageUsed += creditGrant.UsedAmount
-		}
-	}
-
-	err = file.save()
+	count, pageUsed, err = file.calibrate(account, []byte(body), now)
 	if err != nil {
 		return
 	}
 
-	fmt.Printf("Calibrated %s with %d subscription grant(s)\n", account.Name, len(creditGrants))
+	fmt.Printf("Calibrated %s with %d subscription grant(s)\n", account.Name, count)
 
 	current := newReport(ctx, *account, now)
 	printReport(current, now)
@@ -242,6 +224,49 @@ func removeAccount(file *accountFile, args []string) (err error) {
 	}
 
 	fmt.Printf("Removed %s\n", args[0])
+
+	return
+}
+
+// resetAdministrator 新建后台管理员，或重置已有管理员的密码，并输出新生成的密码
+func resetAdministrator(file *accountFile, args []string) (err error) {
+	if len(args) != 1 || !strings.Contains(args[0], "@") {
+		err = errors.New("usage: grantmeter admin <email>")
+		return
+	}
+
+	password := rand.Text()
+
+	var passwordHash string
+
+	passwordHash, err = hashPassword(password)
+	if err != nil {
+		return
+	}
+
+	action := "Reset the password of"
+	current := file.findAdministrator(args[0])
+
+	if current == nil {
+		action = "Created"
+
+		file.Administrators = append(file.Administrators, administrator{Email: args[0]})
+		current = &file.Administrators[len(file.Administrators)-1]
+	}
+
+	current.PasswordHash = passwordHash
+
+	if file.SessionSecret == "" {
+		file.SessionSecret = rand.Text()
+	}
+
+	err = file.save()
+	if err != nil {
+		return
+	}
+
+	fmt.Printf("%s administrator %s\n", action, current.Email)
+	fmt.Printf("Password: %s\n", password)
 
 	return
 }

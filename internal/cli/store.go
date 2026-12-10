@@ -1,23 +1,39 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/shotpoet/grantmeter"
 )
 
-// accountFile 是保存全部账户的配置文件
+// storeMutex 让服务进程内对配置文件的读改写依次进行
+var storeMutex sync.Mutex
+
+// administrator 是后台管理的一个管理员
+type administrator struct {
+	Email        string `json:"email"`
+	PasswordHash string `json:"password_hash"`
+}
+
+// accountFile 是保存全部账户与后台管理员的配置文件
 type accountFile struct {
 	path string
 	// modifiedAt 是读取时文件的修改时间，文件不存在时为零值
 	modifiedAt time.Time
 	Accounts   []grantmeter.Account `json:"accounts"`
+	// Administrators 是可以登录后台的管理员
+	Administrators []administrator `json:"administrators,omitempty"`
+	// SessionSecret 是后台登录凭证的签名密钥
+	SessionSecret string `json:"session_secret,omitempty"`
 }
 
 // loadAccountFile 读取配置文件，文件不存在时返回空配置。
@@ -109,6 +125,88 @@ func (f *accountFile) selectAccounts(names []string) (accounts []grantmeter.Acco
 
 		accounts = append(accounts, *account)
 	}
+
+	return
+}
+
+// findAdministrator 按邮箱查找管理员，不区分大小写，没有则返回 nil
+func (f *accountFile) findAdministrator(email string) *administrator {
+	for index := range f.Administrators {
+		if strings.EqualFold(f.Administrators[index].Email, strings.TrimSpace(email)) {
+			return &f.Administrators[index]
+		}
+	}
+
+	return nil
+}
+
+// upsertAccount 校验 Admin Key 并添加账户，账户已存在时更新它的密钥、所属组织与每月赠金
+func (f *accountFile) upsertAccount(
+	ctx context.Context,
+	name string,
+	monthlyAmount float64,
+	adminKey string,
+) (organization grantmeter.Organization, created bool, err error) {
+	if !accountNamePattern.MatchString(name) {
+		err = fmt.Errorf("account name may only contain letters, digits, dots, underscores and hyphens: %s", name)
+		return
+	}
+
+	if monthlyAmount <= 0 {
+		err = errors.New("monthly grant must be a US dollar amount greater than 0")
+		return
+	}
+
+	// 读取所属组织，确认密钥有效
+	organization, err = client.Organization(ctx, adminKey)
+	if err != nil {
+		return
+	}
+
+	if other := f.findByOrganization(organization.ID); other != nil && other.Name != name {
+		err = fmt.Errorf("organization %s already belongs to account %s", organization.ID, other.Name)
+		return
+	}
+
+	account := f.find(name)
+	if account == nil {
+		created = true
+
+		f.Accounts = append(f.Accounts, grantmeter.Account{Name: name})
+		account = &f.Accounts[len(f.Accounts)-1]
+	}
+
+	account.AdminKey = adminKey
+	account.OrganizationID = organization.ID
+	account.MonthlyAmount = monthlyAmount
+
+	err = f.save()
+
+	return
+}
+
+// calibrate 用 Credit grants 接口的响应替换账户的校准数据，
+// 返回赠金笔数与响应里当前生效赠金的已用金额，后者用来对照按 Costs 算出的周期消耗
+func (f *accountFile) calibrate(account *grantmeter.Account, body []byte, now time.Time) (count int, pageUsed float64, err error) {
+	var creditGrants []grantmeter.CreditGrant
+
+	creditGrants, err = grantmeter.ParseCreditGrants(body)
+	if err != nil {
+		return
+	}
+
+	account.Grants = nil
+
+	for _, creditGrant := range creditGrants {
+		account.Grants = append(account.Grants, creditGrant.Grant)
+
+		if !now.Before(creditGrant.EffectiveAt) && now.Before(creditGrant.ExpiresAt) {
+			pageUsed += creditGrant.UsedAmount
+		}
+	}
+
+	count = len(creditGrants)
+	err = f.save()
 
 	return
 }
