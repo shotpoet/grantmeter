@@ -1,0 +1,8 @@
+# 构建上下文只保留 Go 源码
+.git
+.github
+bin
+docs
+deployments
+*.md
+**/.DS_Store

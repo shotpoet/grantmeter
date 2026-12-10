@@ -1,0 +1,281 @@
+# grantmeter
+
+[English](README.md) | 简体中文
+
+grantmeter 计算 ChatGPT Pro／Business 订阅附带的 OpenAI API 赠金额度：本期赠金的发放时间、下次发放时间、周期内的消耗与剩余金额。支持任意数量的 OpenAI 账户，可输出 JSON，也可以用 OpenAI Credit grants 接口的格式经 HTTP 提供各账户的余额，[NewAPI](https://github.com/QuantumNous/new-api) 能把它读作渠道余额。
+
+```text
+$ grantmeter
+main
+  Grant       $140.00
+  Used        $36.4182
+  Remaining   $103.5818
+  Granted     2026-11-25 09:15:42 +00:00
+  Next grant  2026-12-16 06:30:00 +00:00, $200.00, in 6d 4h
+```
+
+## 赠金规则
+
+出自 OpenAI 的 [API credits 指南](https://developers.openai.com/api/docs/guides/chatgpt-api-credits)与[帮助中心说明](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)：
+
+- 权益激活一次，之后每次订阅续费时自动发放一笔赠金
+- 首笔赠金按激活时账期的剩余时间折算，之后每笔为整额
+- 赠金在订阅账期结束时过期，不结转；下一笔在同一时刻发放
+- 赠金先于充值余额消耗，赠金与充值余额都用完时接口返回 `429`、错误码 `credit_balance_exhausted`
+- 整额：Pro 为 $100、$200 或 $500，与套餐价格相同；Business 为每个 Standard 席位 $20、每个 Premium 席位 $100，工作区每月上限 $500
+
+## 数据来源
+
+| 信息 | 接口 | 凭证 |
+| --- | --- | --- |
+| 每笔赠金的发放时刻、过期时刻、金额 | `GET https://api.openai.com/v1/dashboard/billing/credit_grants` | 浏览器登录态，Admin Key 调用返回 403 |
+| 周期内每个 UTC 自然日的花费 | `GET https://api.openai.com/v1/organization/costs` | Admin Key |
+| 发放当天的分钟级用量 | `GET https://api.openai.com/v1/organization/usage/completions` | Admin Key |
+| 密钥所属组织 | `GET https://api.openai.com/v1/organization` | Admin Key |
+
+第一项在每次校准时由人工从浏览器复制一次，其余由 grantmeter 用 Admin Key 读取。OpenAI 的公开接口没有赠金或余额查询，接口清单见[官方 OpenAPI 规范](https://github.com/openai/openai-openapi)。
+
+## 安装
+
+使用 Go 1.27.5 或更高版本：
+
+```bash
+go install github.com/shotpoet/grantmeter/cmd/grantmeter@latest
+```
+
+在源码目录里执行 `make build`，产物为 `bin/grantmeter`。容器镜像发布在 `ghcr.io/shotpoet/grantmeter`，用法见 [HTTP 服务](#http-服务)。
+
+## 每个账户需要的信息
+
+每个 OpenAI 账户需要三项信息：Admin Key、每月赠金整额、一次赠金校准数据。
+
+### Admin Key
+
+1. 用该账户登录 [platform.openai.com](https://platform.openai.com/)，在左上角切换到领取赠金的组织
+2. 打开 <https://platform.openai.com/settings/organization/admin-keys>，创建一个 Admin Key
+3. 复制密钥。密钥以 `sk-admin-` 开头，只在创建时显示一次
+
+grantmeter 只调用上表中的三个读取接口。Admin Key 的说明见 [Admin APIs 指南](https://developers.openai.com/api/docs/guides/admin-apis)。
+
+### 每月赠金整额
+
+整额即订阅每次续费发放的金额，按[赠金规则](#赠金规则)一节由套餐决定。查看位置：
+
+- Pro：<https://chatgpt.com/settings/billing> 的 API credits 权益
+- Business：工作区的账单设置，或 <https://admin.openai.com/>
+
+首笔赠金经过折算，金额小于整额。`add` 命令填整额，首笔的实际金额由校准数据给出。
+
+### 赠金校准数据
+
+平台的 Credit grants 页面只显示日期，精确到秒的发放与过期时刻在页面请求的接口响应里：
+
+1. 用该账户在浏览器登录 [platform.openai.com](https://platform.openai.com/)，切换到领取赠金的组织
+2. 打开开发者工具的 Network 面板（macOS 为 `⌥⌘I`，Windows 为 `F12`），在筛选框输入 `credit_grants`
+3. 打开 <https://platform.openai.com/settings/organization/billing/credit-grants>，页面已打开时刷新一次
+4. 选中地址为 `https://api.openai.com/v1/dashboard/billing/credit_grants` 的请求，在 Response 里复制完整的 JSON
+5. 把 JSON 交给 `grantmeter sync`
+
+响应示例：
+
+```json
+{
+  "object": "credit_summary",
+  "total_granted": 140.0,
+  "total_used": 36.4182,
+  "total_available": 103.5818,
+  "total_paid_available": 0.0,
+  "grants": {
+    "object": "list",
+    "data": [
+      {
+        "object": "credit_summary",
+        "id": "chatgpt_api_credits_promo_0123456789abcdef",
+        "grant_amount": 140.0,
+        "used_amount": 36.4182,
+        "effective_at": 1795598142.51873,
+        "expires_at": 1797402600.0,
+        "is_scheduled": false,
+        "is_held_for_prepaid_transition": false
+      }
+    ]
+  }
+}
+```
+
+grantmeter 读取 `grants.data` 里编号以 `chatgpt_api_credits_promo_` 开头的条目：
+
+| 字段 | 含义 |
+| --- | --- |
+| `grant_amount` | 这笔赠金的金额，单位美元 |
+| `used_amount` | 这笔赠金已用的金额 |
+| `effective_at` | 发放时刻，Unix 秒，带小数 |
+| `expires_at` | 过期时刻，Unix 秒，也是下一笔赠金的发放时刻 |
+| `is_scheduled` | 为 `true` 时这笔赠金尚未生效 |
+
+`effective_at` 与 `expires_at` 可用 `date -r 1797402600` 换算成本机时间。
+
+以下情况之后重新校准一次：升级或降级套餐、增减 Business 席位、取消或重新激活权益。续费之后的周期由推算得出，重新校准即可换成接口给出的精确值。
+
+## 使用
+
+添加账户，名称自定，可用字母、数字、点、下划线与连字符。Admin Key 从标准输入读取，下例从剪贴板读取密钥，每月赠金整额为 $200：
+
+```bash
+pbpaste | grantmeter add main 200
+```
+
+校准赠金，Credit grants 接口的响应 JSON 从标准输入读取：
+
+```bash
+pbpaste | grantmeter sync main
+```
+
+`sync` 输出该账户的额度，并附 `Page used`，即响应里当前生效赠金的 `used_amount`，与 grantmeter 按 Costs 算出的 `Used` 对照。
+
+查看全部账户或指定账户，`-json` 输出 JSON：
+
+```bash
+grantmeter
+```
+
+```bash
+grantmeter -json main backup
+```
+
+更新密钥或每月赠金时对同一名称再次执行 `add`，校准数据保留。删除账户：
+
+```bash
+grantmeter remove main
+```
+
+终端输出的时间按本机时区显示并带时区偏移，JSON 中的时间为 RFC 3339 格式的 UTC 时间。有账户查询失败时退出码为 1。
+
+## HTTP 服务
+
+`grantmeter serve` 按 OpenAI Credit grants 响应的结构返回一个账户的余额：
+
+```text
+GET /<账户>/v1/dashboard/billing/credit_grants
+```
+
+```json
+{
+  "object": "credit_summary",
+  "total_granted": 140,
+  "total_used": 36.4182,
+  "total_available": 103.5818,
+  "grants": {
+    "object": "list",
+    "data": [
+      {
+        "object": "credit_summary",
+        "grant_amount": 140,
+        "used_amount": 36.4182,
+        "effective_at": 1795598142.51873,
+        "expires_at": 1797402600
+      }
+    ]
+  }
+}
+```
+
+- `total_granted` 为本期赠金，`total_available` 为本期剩余，`total_used` 为周期消耗与本期赠金中的较小值，`grants.data` 为本期周期
+- 每个账户的结果缓存 1 分钟。账户配置文件每次请求重新读取，`add` 与 `sync` 的改动不用重启服务
+- 账户不存在返回 404；请求 OpenAI 失败返回 502，原因在 `error.message`
+- `GET /healthz` 返回 `ok`，`grantmeter health` 在容器内检查它
+- 服务不做鉴权，部署在内部网络，不对外发布端口
+
+监听地址为 `:2920`，可用环境变量 `GRANTMETER_LISTEN` 指定。用 Docker Compose 运行时使用 [deployments/compose.yaml](deployments/compose.yaml)：
+
+```bash
+mkdir -p data && sudo chown 65532:65532 data
+```
+
+```bash
+docker compose up -d
+```
+
+```bash
+pbpaste | docker compose exec -T grantmeter /grantmeter add main 200
+```
+
+```bash
+pbpaste | docker compose exec -T grantmeter /grantmeter sync main
+```
+
+在 NewAPI 的渠道上显示这些余额的配置见 [docs/newapi.zh-CN.md](docs/newapi.zh-CN.md)。
+
+## JSON 字段
+
+| 字段 | 含义 |
+| --- | --- |
+| `name` | 账户名称 |
+| `grant_amount` | 本期赠金总额，单位美元，下同 |
+| `granted_at` | 本期赠金的发放时刻 |
+| `expires_at` | 本期赠金的过期时刻 |
+| `next_grant_at` | 下一笔赠金的发放时刻 |
+| `next_grant_amount` | 下一笔赠金的金额 |
+| `used` | 本期发放以来的花费 |
+| `remaining` | 本期赠金的剩余金额 |
+| `overage` | 花费超出本期赠金的部分，由充值余额支付 |
+| `estimated` | `true` 表示本期由校准数据按月推算得出 |
+| `start_day_split` | `true` 表示发放当天的花费按用量比例计入本期 |
+| `error` | 查询失败的原因，失败的账户只有 `name` 与 `error` |
+
+## 计算口径
+
+**周期**：校准数据里同一时刻过期的赠金合并为一个周期，金额相加，发放时刻取最早的一笔。当前时间在校准数据的范围内时直接使用该周期；超出时从最后一个校准周期的过期时刻起按月推算，每个周期从上一周期的过期时刻开始，到下个月同日同时（UTC）结束，当月没有这一天时取月末，金额取每月赠金整额。
+
+**下次发放**：本期的过期时刻。校准数据里有尚未生效的下一笔赠金时取它的发放时刻与金额，否则金额取每月赠金整额。
+
+**周期消耗**：Costs 接口按 UTC 自然日汇总花费。发放时刻之后的自然日整日计入；发放当天按计费项所属模型的分钟级 token 用量拆分，只计入发放时刻之后的占比，跨过发放时刻的那一分钟算作之后；没有分钟级用量的计费项整日计入。
+
+**剩余额度**：本期赠金减周期消耗，最小为 0。周期消耗超出赠金的部分记为 `overage`。
+
+## 配置文件
+
+账户保存在 `~/.config/grantmeter/accounts.json`，可用环境变量 `GRANTMETER_CONFIG` 指定其他路径。文件含 Admin Key，权限为 `0600`，由 `add`、`sync`、`remove` 读写：
+
+```json
+{
+  "accounts": [
+    {
+      "name": "main",
+      "admin_key": "sk-admin-...",
+      "monthly_amount": 200,
+      "grants": [
+        {
+          "id": "chatgpt_api_credits_promo_0123456789abcdef",
+          "amount": 140,
+          "effective_at": "2026-11-25T09:15:42.51873Z",
+          "expires_at": "2026-12-16T06:30:00Z"
+        }
+      ]
+    }
+  ]
+}
+```
+
+## 作为 Go 包使用
+
+```go
+client := &grantmeter.Client{}
+
+status, err := client.Status(ctx, grantmeter.Account{
+	AdminKey:      adminKey,
+	MonthlyAmount: 200,
+	Grants:        grants,
+}, time.Now())
+```
+
+`grantmeter.ParseCreditGrants` 把 Credit grants 接口的响应解析为赠金列表。
+
+## 参考
+
+- [API credits 指南](https://developers.openai.com/api/docs/guides/chatgpt-api-credits)
+- [帮助中心：API credits benefit for eligible ChatGPT subscriptions](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)
+- [Costs 接口](https://developers.openai.com/api/reference/resources/organization/subresources/audit_logs/methods/get_costs)
+- [Admin APIs 指南](https://developers.openai.com/api/docs/guides/admin-apis)
+- [错误码](https://developers.openai.com/api/docs/guides/error-codes)
+- 平台页面：[Credit grants](https://platform.openai.com/settings/organization/billing/credit-grants)、[Billing overview](https://platform.openai.com/settings/organization/billing/overview)、[Admin keys](https://platform.openai.com/settings/organization/admin-keys)、[Usage](https://platform.openai.com/usage)

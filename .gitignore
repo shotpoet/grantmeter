@@ -1,0 +1,15 @@
+# 构建产物
+/bin/
+
+# 本地配置与密钥
+accounts.json
+*.key
+.env
+.env.*
+
+# 编辑器与系统文件
+.DS_Store
+.idea/
+.vscode/
+*.swp
+.claude/settings.local.json

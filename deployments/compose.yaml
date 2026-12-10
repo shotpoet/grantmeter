@@ -1,0 +1,15 @@
+# grantmeter 的 HTTP 服务。与 NewAPI 放在同一个 Compose 项目或同一个网络里，NewAPI 按 http://grantmeter:2920 访问，不对外发布端口
+# 账户配置文件在 ./data/accounts.json，目录须属于容器用户：chown 65532:65532 data
+services:
+  grantmeter:
+    image: ghcr.io/shotpoet/grantmeter:latest
+    container_name: grantmeter
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ['CMD', '/grantmeter', 'health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
