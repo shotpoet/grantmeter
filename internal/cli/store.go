@@ -113,6 +113,17 @@ func (f *accountFile) selectAccounts(names []string) (accounts []grantmeter.Acco
 	return
 }
 
+// findByOrganization 按 OpenAI 组织 ID 查找账户，没有则返回 nil
+func (f *accountFile) findByOrganization(organizationID string) *grantmeter.Account {
+	for index := range f.Accounts {
+		if organizationID != "" && f.Accounts[index].OrganizationID == organizationID {
+			return &f.Accounts[index]
+		}
+	}
+
+	return nil
+}
+
 // find 按名称查找账户，没有则返回 nil
 func (f *accountFile) find(name string) *grantmeter.Account {
 	for index := range f.Accounts {

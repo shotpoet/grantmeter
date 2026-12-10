@@ -53,7 +53,10 @@ type cachedSummary struct {
 	expiresAt  time.Time
 }
 
-// summaryServer 按账户名称提供额度查询，并缓存各账户的结果
+// organizationHeader 是指明账户的请求头，与 OpenAI 接口选择组织的请求头同名
+const organizationHeader = "OpenAI-Organization"
+
+// summaryServer 按请求头里的 OpenAI 组织 ID 提供额度查询，并缓存各账户的结果
 type summaryServer struct {
 	mutex   sync.Mutex
 	entries map[string]cachedSummary
@@ -64,7 +67,7 @@ func serve(ctx context.Context) (err error) {
 	server := &summaryServer{entries: map[string]cachedSummary{}}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{account}/v1/dashboard/billing/credit_grants", server.handleCreditGrants)
+	mux.HandleFunc("GET /v1/dashboard/billing/credit_grants", server.handleCreditGrants)
 	mux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
 		_, _ = fmt.Fprintln(writer, "ok")
 	})
@@ -94,9 +97,13 @@ func serve(ctx context.Context) (err error) {
 	return
 }
 
-// handleCreditGrants 返回路径里那个账户的额度。配置文件每次请求重新读取，add 与 sync 的改动不用重启服务
+// handleCreditGrants 返回请求头 OpenAI-Organization 指明的账户的额度。配置文件每次请求重新读取，add 与 sync 的改动不用重启服务
 func (s *summaryServer) handleCreditGrants(writer http.ResponseWriter, request *http.Request) {
-	name := request.PathValue("account")
+	organizationID := request.Header.Get(organizationHeader)
+	if organizationID == "" {
+		writeError(writer, http.StatusBadRequest, "the "+organizationHeader+" header is required")
+		return
+	}
 
 	file, err := loadAccountFile()
 	if err != nil {
@@ -106,9 +113,9 @@ func (s *summaryServer) handleCreditGrants(writer http.ResponseWriter, request *
 		return
 	}
 
-	account := file.find(name)
+	account := file.findByOrganization(organizationID)
 	if account == nil {
-		writeError(writer, http.StatusNotFound, "unknown account")
+		writeError(writer, http.StatusNotFound, "no account for this organization")
 		return
 	}
 
@@ -116,7 +123,7 @@ func (s *summaryServer) handleCreditGrants(writer http.ResponseWriter, request *
 
 	summary, err = s.summary(request.Context(), *account, file.modifiedAt)
 	if err != nil {
-		log.Printf("account %s: %v", name, err)
+		log.Printf("account %s: %v", account.Name, err)
 		writeError(writer, http.StatusBadGateway, err.Error())
 
 		return

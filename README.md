@@ -7,6 +7,7 @@ grantmeter tracks the OpenAI API credits that come with a ChatGPT Pro or Busines
 ```text
 $ grantmeter
 main
+  Org         org-AbCdEf0123456789abcdef
   Grant       $140.00
   Used        $36.4182
   Remaining   $103.5818
@@ -125,6 +126,8 @@ Add an account under a name of your choice. The name may contain letters, digits
 pbpaste | grantmeter add main 200
 ```
 
+`add` checks the key and records the ID of the organization it belongs to, shown as `Org` in the output.
+
 Calibrate the grants. The Credit grants response JSON is read from stdin:
 
 ```bash
@@ -153,10 +156,11 @@ Terminal output shows times in the local time zone with the offset. JSON times a
 
 ## HTTP service
 
-`grantmeter serve` answers with an account's balance in the shape of OpenAI's credit grants response:
+`grantmeter serve` answers with an account's balance in the shape of OpenAI's credit grants response. Every account is served at the same address; the `OpenAI-Organization` header, the one OpenAI's own API uses to select an organization, names the account by its organization ID:
 
 ```text
-GET /<account>/v1/dashboard/billing/credit_grants
+GET /v1/dashboard/billing/credit_grants
+OpenAI-Organization: org-AbCdEf0123456789abcdef
 ```
 
 ```json
@@ -182,7 +186,7 @@ GET /<account>/v1/dashboard/billing/credit_grants
 
 - `total_granted` is the grant of the current cycle, `total_available` is what remains of it, and `total_used` is the cycle spend capped at the grant. `grants.data` holds the current cycle.
 - Results are cached for one minute per account. The accounts file is read on every request, so `add` and `sync` take effect without a restart.
-- An unknown account gets 404. A failed OpenAI request gets 502 with the reason in `error.message`.
+- A request without the header gets 400, and an organization with no account gets 404. A failed OpenAI request gets 502 with the reason in `error.message`.
 - `GET /healthz` answers `ok`, and `grantmeter health` checks it from inside the container.
 - The service has no authentication. Run it on an internal network and do not publish its port.
 
@@ -211,6 +215,7 @@ pbpaste | docker compose exec -T grantmeter /grantmeter sync main
 | Field | Meaning |
 | --- | --- |
 | `name` | Account name |
+| `organization_id` | ID of the OpenAI organization the Admin Key belongs to |
 | `grant_amount` | Total grant of the current cycle, in US dollars like every amount below |
 | `granted_at` | Issue time of the current grant |
 | `expires_at` | Expiry time of the current grant |
@@ -221,7 +226,7 @@ pbpaste | docker compose exec -T grantmeter /grantmeter sync main
 | `overage` | Spend beyond the current grant, paid from purchased credits |
 | `estimated` | `true` when the current cycle is extrapolated from the calibration data |
 | `start_day_split` | `true` when the spend of the issue day was split by usage |
-| `error` | Why the query failed; a failed account has only `name` and `error` |
+| `error` | Why the query failed; a failed account has only `name`, `organization_id` and `error` |
 
 ## How the numbers are computed
 
@@ -243,6 +248,7 @@ Accounts are stored in `~/.config/grantmeter/accounts.json`; set `GRANTMETER_CON
     {
       "name": "main",
       "admin_key": "sk-admin-...",
+      "organization_id": "org-AbCdEf0123456789abcdef",
       "monthly_amount": 200,
       "grants": [
         {

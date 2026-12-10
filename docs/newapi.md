@@ -28,9 +28,9 @@ For the Balance Query route of an Advanced Custom channel ([relaykit/dto/channel
 
 1. Run `grantmeter serve` on a network NewAPI can reach, for example as a service next to NewAPI in the same Docker Compose project, where NewAPI reaches it at `http://grantmeter:2920`. See [HTTP service](../README.md#http-service).
 2. Add and calibrate one grantmeter account for each OpenAI account, as described in the [README](../README.md#what-each-account-needs).
-3. In NewAPI, give each OpenAI account a channel of the Advanced Custom type: base URL `https://api.openai.com`, the OpenAI API key as the key, one route for each endpoint to relay, and a Balance Query route that points at the grantmeter account.
+3. In NewAPI, give each OpenAI account a channel of the Advanced Custom type: base URL `https://api.openai.com`, the OpenAI API key as the key, one route for each endpoint to relay, and a Balance Query route that points at grantmeter and sends the account's organization ID in the `OpenAI-Organization` header. `grantmeter add` and `grantmeter status` print the ID as `Org`.
 
-Channel settings for the account named `main`:
+Channel settings for the account whose organization is `org-AbCdEf0123456789abcdef`:
 
 ```json
 {
@@ -41,15 +41,15 @@ Channel settings for the account named `main`:
       { "incoming_path": "/v1/images/generations", "upstream_path": "/v1/images/generations" },
       {
         "incoming_path": "/v1/dashboard/billing/credit_grants",
-        "upstream_path": "http://grantmeter:2920/main/v1/dashboard/billing/credit_grants",
-        "auth": { "type": "none" }
+        "upstream_path": "http://grantmeter:2920/v1/dashboard/billing/credit_grants",
+        "auth": { "type": "header", "name": "OpenAI-Organization", "value": "org-AbCdEf0123456789abcdef" }
       }
     ]
   }
 }
 ```
 
-List the relay routes the channel actually serves. Each channel points its Balance Query route at its own account name. With `auth` set to `none`, NewAPI does not send the OpenAI key to grantmeter.
+List the relay routes the channel actually serves. Every channel uses the same `upstream_path` and its own organization ID. In the route editor this is the Balance Query tab with authentication set to Request header. With this `auth`, NewAPI sends that header alone and not the OpenAI key.
 
 Query the balance of the channel in NewAPI's channel list to check the setup.
 
