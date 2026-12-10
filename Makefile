@@ -12,5 +12,6 @@ web:
 	pnpm -C web build
 
 lint:
+	go test ./...
 	gclint run --config .golangci.yml --timeout=10m ./...
 	pnpm -C web lint
