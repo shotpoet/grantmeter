@@ -1,8 +1,10 @@
-# 构建上下文只保留 Go 源码
+# 构建上下文只保留 Go 源码与后台界面的源码，依赖与产物在镜像内重新生成
 .git
 .github
 bin
 docs
 deployments
 *.md
+web/node_modules
+web/dist
 **/.DS_Store

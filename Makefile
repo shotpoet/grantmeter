@@ -1,11 +1,16 @@
-# build 编译为单个二进制 bin/grantmeter，lint 检查代码
+# build 构建后台界面并编译为单个二进制 bin/grantmeter，web 只构建后台界面，lint 检查后端与界面
 
 VERSION ?= dev
 
-.PHONY: build lint
+.PHONY: build web lint
 
-build:
+build: web
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/shotpoet/grantmeter/internal/cli.Version=$(VERSION)" -o bin/grantmeter ./cmd/grantmeter
+
+web:
+	pnpm -C web install --frozen-lockfile
+	pnpm -C web build
 
 lint:
 	gclint run --config .golangci.yml --timeout=10m ./...
+	pnpm -C web lint

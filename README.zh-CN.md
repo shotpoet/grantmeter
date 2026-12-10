@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-grantmeter 计算 ChatGPT Pro／Business 订阅附带的 OpenAI API 赠金额度：本期赠金的发放时间、下次发放时间、周期内的消耗与剩余金额。支持任意数量的 OpenAI 账户，可输出 JSON，也可以用 OpenAI Credit grants 接口的格式经 HTTP 提供各账户的余额，[NewAPI](https://github.com/QuantumNous/new-api) 能把它读作渠道余额。
+grantmeter 计算 ChatGPT Pro／Business 订阅附带的 OpenAI API 赠金额度：本期赠金的发放时间、下次发放时间、周期内的消耗与剩余金额。支持任意数量的 OpenAI 账户，提供命令行工具、[后台管理](#后台管理)与 OpenAI Credit grants 格式的 HTTP 余额接口，[NewAPI](https://github.com/QuantumNous/new-api) 能把它读作渠道余额。
 
 ```text
 $ grantmeter
@@ -44,7 +44,7 @@ main
 go install github.com/shotpoet/grantmeter/cmd/grantmeter@latest
 ```
 
-在源码目录里执行 `make build`，产物为 `bin/grantmeter`。容器镜像发布在 `ghcr.io/shotpoet/grantmeter`，用法见 [HTTP 服务](#http-服务)。
+这样安装的二进制包含命令行工具与余额接口，不含后台管理。在源码目录里执行 `make build` 会用 Node.js 与 pnpm 构建后台界面，产物 `bin/grantmeter` 包含全部功能。容器镜像 `ghcr.io/shotpoet/grantmeter` 同样包含全部功能，用法见 [HTTP 服务](#http-服务)。
 
 ## 每个账户需要的信息
 
@@ -156,7 +156,14 @@ grantmeter remove main
 
 ## HTTP 服务
 
-`grantmeter serve` 按 OpenAI Credit grants 响应的结构返回一个账户的余额。所有账户共用同一个地址，由请求头 `OpenAI-Organization` 按组织 ID 指明账户，它也是 OpenAI 接口用来选择组织的请求头：
+`grantmeter serve` 启动两个地址分开的服务：
+
+| 服务 | 默认地址 | 环境变量 | 访问方式 |
+| --- | --- | --- | --- |
+| 余额接口 | `:2920` | `GRANTMETER_LISTEN` | 不需要登录，供内部网络里的 NewAPI 等服务调用 |
+| 后台管理 | `:2921` | `GRANTMETER_ADMIN_LISTEN` | 需要登录，经反向代理给人使用 |
+
+余额接口按 OpenAI Credit grants 响应的结构返回一个账户的余额。所有账户共用同一个地址，由请求头 `OpenAI-Organization` 按组织 ID 指明账户，它也是 OpenAI 接口用来选择组织的请求头：
 
 ```text
 GET /v1/dashboard/billing/credit_grants
@@ -188,9 +195,9 @@ OpenAI-Organization: org-AbCdEf0123456789abcdef
 - 每个账户的结果缓存 1 分钟。账户配置文件每次请求重新读取，`add` 与 `sync` 的改动不用重启服务
 - 请求没有带该请求头返回 400，组织没有对应的账户返回 404；请求 OpenAI 失败返回 502，原因在 `error.message`
 - `GET /healthz` 返回 `ok`，`grantmeter health` 在容器内检查它
-- 服务不做鉴权，部署在内部网络，不对外发布端口
+- 余额接口不做鉴权，部署在内部网络，不对外发布端口
 
-监听地址为 `:2920`，可用环境变量 `GRANTMETER_LISTEN` 指定。用 Docker Compose 运行时使用 [deployments/compose.yaml](deployments/compose.yaml)：
+用 Docker Compose 运行时使用 [deployments/compose.yaml](deployments/compose.yaml)：
 
 ```bash
 mkdir -p data && sudo chown 65532:65532 data
@@ -209,6 +216,33 @@ pbpaste | docker compose exec -T grantmeter /grantmeter sync main
 ```
 
 在 NewAPI 的渠道上显示这些余额的配置见 [docs/newapi.zh-CN.md](docs/newapi.zh-CN.md)。
+
+## 后台管理
+
+后台在浏览器里完成各命令的功能：列出全部账户及其余额，添加、编辑与删除账户，粘贴 Credit grants 的响应来校准账户，并给出每个账户在 NewAPI 里要填的值。界面有中文与英文、浅色与深色。Admin Key 不会离开服务器，后台只显示它的末四位。
+
+创建管理员。命令输出生成的密码，对同一邮箱再次执行即重置密码：
+
+```bash
+docker compose exec grantmeter /grantmeter admin you@example.com
+```
+
+登录后在「设置」里修改邮箱与密码。
+
+把后台挂在现有站点的某个路径下时，把 `GRANTMETER_ADMIN_BASE` 设为该路径，并把这个路径反向代理到后台的监听地址。以 nginx 挂在 `/grantmeter` 为例：
+
+```nginx
+location /grantmeter/ {
+    proxy_pass http://127.0.0.1:2921;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+密码以 PBKDF2-SHA256 摘要保存。登录有效期 7 天，修改密码后原有登录随即失效。同一来源连续登录失败 5 次后须等待 5 分钟。
+
+后台界面基于 [shadcn-admin](https://github.com/satnaing/shadcn-admin) 构建。
 
 ## JSON 字段
 
