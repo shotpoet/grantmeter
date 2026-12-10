@@ -55,7 +55,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
             type=raw,value=${{ steps.version.outputs.version }}
 
       # Go 在构建机的平台上交叉编译，amd64 与 arm64 都不经过模拟器
@@ -83,6 +83,10 @@ jobs:
       packages: read
 
     steps:
+      # 本仓库的工作流日志是公开的，先把 Runner 所在目录从后续日志里遮掉
+      - name: Mask runner paths
+        run: echo "::add-mask::${RUNNER_TEMP%/_work/_temp}"
+
       # 同机其他仓库的任务也用同一个系统用户，Docker 登录配置放在本次任务的临时目录
       - name: Configure Docker
         run: |
