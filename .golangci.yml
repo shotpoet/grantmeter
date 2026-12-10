@@ -1,0 +1,84 @@
+version: '2'
+
+formatters:
+  enable:
+    - gci
+    - gofumpt
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule
+
+linters:
+  default: none
+  enable:
+    - dupl
+    - dupword
+    - errcheck
+    - errorlint
+    - govet
+    - ineffassign
+    - misspell
+    - revive
+    - staticcheck
+    - gclint
+    - whitespace
+    - wsl_v5
+  settings:
+    lll:
+      line-length: 200
+    custom:
+      gclint:
+        type: module
+        description: Enforce custom Go style rules with the gclint plugin.
+        settings:
+          max_inline_params: 3
+          err_varname:
+            enabled: true
+            allowed_names:
+              - err
+    dupl:
+      # Tokens count to trigger issue.
+      # Default: 150
+      threshold: 200
+    revive:
+      severity: warning
+      rules:
+        - name: var-naming
+        - name: error-return
+        - name: error-naming
+        - name: indent-error-flow
+        - name: unused-parameter
+        - name: range-val-in-closure
+        - name: empty-block
+        - name: superfluous-else
+        - name: unreachable-code
+        - name: redefines-builtin-id
+    wsl_v5:
+      allow-first-in-block: false
+      allow-whole-block: false
+      branch-max-lines: 2
+      case-max-lines: 0
+      default: none
+      # 允许变量声明与赋值语句相邻
+      enable:
+        - append
+        - assign
+        - branch
+        - defer
+        - err
+        - for
+        - go
+        - if
+        - inc-dec
+        - label
+        - leading-whitespace
+        - range
+        - return
+        - select
+        - send
+        - switch
+        - trailing-whitespace
+        - type-switch

@@ -1,0 +1,140 @@
+name: Build and deploy
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build:
+    name: Build and push image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      # 版本号是构建日期加短 sha，日期按 UTC，由 grantmeter version 输出
+      - name: Compute version
+        id: version
+        run: echo "version=$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v6.2.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ steps.version.outputs.version }}
+
+      # Go 在构建机的平台上交叉编译，amd64 与 arm64 都不经过模拟器
+      - name: Build and push image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: VERSION=${{ steps.version.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  deploy:
+    name: Deploy to server
+    needs: build
+    # 只有把仓库变量 DEPLOY_ENABLED 设为 true 的仓库才部署，分叉仓库只构建镜像
+    if: vars.DEPLOY_ENABLED == 'true'
+    # 由目标机上的 self-hosted runner 在本机执行；部署目录在 production 环境的密钥里，该环境只允许 master 分支使用
+    runs-on: [self-hosted, grantmeter]
+    environment: production
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      # 同机其他仓库的任务也用同一个系统用户，Docker 登录配置放在本次任务的临时目录
+      - name: Configure Docker
+        run: |
+          docker_config=$(mktemp -d "$RUNNER_TEMP/grantmeter-docker.XXXXXX")
+          printf 'DOCKER_CONFIG=%s\n' "$docker_config" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 服务定义在服务器的 Compose 项目里，镜像用 latest 标签：拉取后只重建 grantmeter，
+      # 健康且版本与本次构建一致即完成，否则把 latest 指回原镜像并重建
+      - name: Update the service
+        env:
+          DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+
+          previous=$(docker inspect -f '{{.Image}}' grantmeter 2> /dev/null || true)
+
+          # 启动容器并等它健康，最多 60 秒，随后核对版本
+          start() {
+            docker compose up -d --no-deps grantmeter > /dev/null 2>&1
+            for _ in $(seq 30); do
+              if [ "$(docker inspect -f '{{.State.Health.Status}}' grantmeter 2> /dev/null)" = healthy ]; then
+                [ "$(docker exec grantmeter /grantmeter version)" = "$1" ]
+                return
+              fi
+              sleep 2
+            done
+            return 1
+          }
+
+          docker compose pull -q grantmeter
+
+          if start "$VERSION"; then
+            echo "已部署 $VERSION"
+            if [ -n "$previous" ] && [ "$previous" != "$(docker inspect -f '{{.Image}}' grantmeter)" ]; then
+              docker image rm "$previous" > /dev/null 2>&1 || true
+            fi
+            exit 0
+          fi
+
+          echo "新版本没有通过检查" >&2
+          if [ -n "$previous" ]; then
+            docker tag "$previous" "$(docker inspect -f '{{.Config.Image}}' grantmeter)"
+            docker compose up -d --no-deps grantmeter > /dev/null 2>&1
+            echo "已回到原镜像" >&2
+          fi
+          exit 1
