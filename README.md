@@ -279,3 +279,7 @@ status, err := client.Status(ctx, grantmeter.Account{
 - [Admin APIs guide](https://developers.openai.com/api/docs/guides/admin-apis)
 - [Error codes](https://developers.openai.com/api/docs/guides/error-codes)
 - Platform pages: [Credit grants](https://platform.openai.com/settings/organization/billing/credit-grants), [Billing overview](https://platform.openai.com/settings/organization/billing/overview), [Admin keys](https://platform.openai.com/settings/organization/admin-keys), [Usage](https://platform.openai.com/usage)
+
+## License
+
+[MIT](LICENSE)
