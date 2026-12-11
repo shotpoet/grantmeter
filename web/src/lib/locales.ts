@@ -67,7 +67,6 @@ const en = {
 
   'note.estimated':
     'This cycle is extrapolated from the last calibration. Calibrate again for exact values.',
-  'note.split': 'The spend of the issue day was split by usage.',
   'note.notCalibrated':
     'Calibrate this account with the Credit grants response to see its balance.',
 
@@ -235,7 +234,6 @@ const zh: Record<MessageKey, string> = {
   'badge.exhausted': '已用完',
 
   'note.estimated': '本期由上次校准按月推算，重新校准后换成精确值。',
-  'note.split': '发放当天的花费按用量比例计入本期。',
   'note.notCalibrated': '用 Credit grants 的响应校准后显示余额。',
 
   'menu.calibrate': '校准',
