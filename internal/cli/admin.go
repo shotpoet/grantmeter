@@ -19,7 +19,7 @@ import (
 // maxBodyBytes 是后台接口请求体的大小上限
 const maxBodyBytes = 1 << 20
 
-// adminServer 是后台管理的 HTTP 服务：登录、管理员资料、账户管理接口与界面的静态文件
+// adminServer 是后台管理的 HTTP 服务：登录、管理员资料、账户管理接口、全部账户余额接口与界面的静态文件
 type adminServer struct {
 	cache *statusCache
 	// basePath 是后台所在的 URL 路径前缀，在根路径下为空
@@ -91,6 +91,10 @@ func (s *adminServer) handler() http.Handler {
 	mux.HandleFunc("PUT /api/accounts/{id}", s.authenticated(s.handleUpdateAccount))
 	mux.HandleFunc("DELETE /api/accounts/{id}", s.authenticated(s.handleDeleteAccount))
 	mux.HandleFunc("POST /api/accounts/{id}/sync", s.authenticated(s.handleSyncAccount))
+	mux.HandleFunc("GET /api/api-key", s.authenticated(s.handleShowAPIKey))
+	mux.HandleFunc("POST /api/api-key", s.authenticated(s.handleCreateAPIKey))
+	mux.HandleFunc("DELETE /api/api-key", s.authenticated(s.handleDeleteAPIKey))
+	mux.HandleFunc("GET /api/balances", s.handleBalances)
 	mux.HandleFunc("/api/", func(writer http.ResponseWriter, _ *http.Request) {
 		writeError(writer, http.StatusNotFound, "not found")
 	})

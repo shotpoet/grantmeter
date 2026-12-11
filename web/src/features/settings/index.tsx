@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-header'
 import { PasswordInput } from '@/components/password-input'
+import { APIKeyCard } from './api-key-card'
 
 export function Settings() {
   const { t } = useI18n()
@@ -91,7 +92,7 @@ export function Settings() {
           </h1>
           <p className='text-muted-foreground'>{t('settings.description')}</p>
         </div>
-        <Card className='max-w-xl'>
+        <Card className='mb-6 max-w-xl'>
           <CardHeader>
             <CardTitle>{t('settings.card')}</CardTitle>
             <CardDescription>{session?.email}</CardDescription>
@@ -172,6 +173,7 @@ export function Settings() {
             </Form>
           </CardContent>
         </Card>
+        <APIKeyCard />
       </Main>
     </>
   )
