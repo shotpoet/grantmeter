@@ -24,7 +24,10 @@ const defaultAdminListen = ":2921"
 // statusLifetime 是一个账户额度结果的缓存时长
 const statusLifetime = time.Minute
 
-// organizationHeader 是指明账户的请求头，与 OpenAI 接口选择组织的请求头同名
+// accountHeader 是按账户 ID 指明账户的请求头
+const accountHeader = "Grantmeter-Account"
+
+// organizationHeader 是按组织 ID 指明账户的请求头，与 OpenAI 接口选择组织的请求头同名
 const organizationHeader = "OpenAI-Organization"
 
 // creditSummary 与 OpenAI Credit grants 接口的响应同构
@@ -67,6 +70,18 @@ type statusCache struct {
 
 // serve 启动余额接口与后台管理两个 HTTP 服务，ctx 结束或任一服务出错时全部停止
 func serve(ctx context.Context) (err error) {
+	var file *accountFile
+
+	file, err = loadAccountFile()
+	if err != nil {
+		return
+	}
+
+	err = file.assignAccountIDs()
+	if err != nil {
+		return
+	}
+
 	cache := &statusCache{entries: map[string]cachedStatus{}}
 
 	apiMux := http.NewServeMux()
@@ -110,11 +125,14 @@ func serve(ctx context.Context) (err error) {
 	return
 }
 
-// handleCreditGrants 返回请求头 OpenAI-Organization 指明的账户的额度。配置文件每次请求重新读取，账户的改动不用重启服务
+// handleCreditGrants 返回请求头指明的账户的额度，同时带两个请求头时以账户 ID 为准。
+// 配置文件每次请求重新读取，账户的改动不用重启服务
 func (c *statusCache) handleCreditGrants(writer http.ResponseWriter, request *http.Request) {
+	accountID := request.Header.Get(accountHeader)
 	organizationID := request.Header.Get(organizationHeader)
-	if organizationID == "" {
-		writeError(writer, http.StatusBadRequest, "the "+organizationHeader+" header is required")
+
+	if accountID == "" && organizationID == "" {
+		writeError(writer, http.StatusBadRequest, "the "+accountHeader+" header is required")
 		return
 	}
 
@@ -126,9 +144,16 @@ func (c *statusCache) handleCreditGrants(writer http.ResponseWriter, request *ht
 		return
 	}
 
-	account := file.findByOrganization(organizationID)
+	var account *grantmeter.Account
+
+	if accountID != "" {
+		account = file.findByID(accountID)
+	} else {
+		account = file.findByOrganization(organizationID)
+	}
+
 	if account == nil {
-		writeError(writer, http.StatusNotFound, "no account for this organization")
+		writeError(writer, http.StatusNotFound, "no such account")
 		return
 	}
 
@@ -178,7 +203,7 @@ func (c *statusCache) status(
 	now := time.Now()
 
 	c.mutex.Lock()
-	cached, found := c.entries[account.Name]
+	cached, found := c.entries[account.ID]
 	c.mutex.Unlock()
 
 	if !refresh && found && cached.modifiedAt.Equal(modifiedAt) && now.Before(cached.expiresAt) {
@@ -192,7 +217,7 @@ func (c *statusCache) status(
 	}
 
 	c.mutex.Lock()
-	c.entries[account.Name] = cachedStatus{
+	c.entries[account.ID] = cachedStatus{
 		status:     status,
 		modifiedAt: modifiedAt,
 		expiresAt:  now.Add(statusLifetime),

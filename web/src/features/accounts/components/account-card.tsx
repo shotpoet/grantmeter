@@ -97,11 +97,9 @@ export function AccountCard({ account, onAction }: AccountCardProps) {
           <CardTitle className='truncate text-base'>{account.name}</CardTitle>
           <div className='mt-1 flex items-center gap-1'>
             <code className='truncate font-mono text-xs text-muted-foreground'>
-              {account.organization_id || '—'}
+              {account.id}
             </code>
-            {account.organization_id && (
-              <CopyButton value={account.organization_id} className='size-6' />
-            )}
+            <CopyButton value={account.id} className='size-6' />
           </div>
         </div>
         <div className='flex shrink-0 items-center gap-1'>
@@ -238,9 +236,12 @@ export function AccountCard({ account, onAction }: AccountCardProps) {
           </div>
         )}
 
-        <p className='border-t pt-3 text-xs text-muted-foreground'>
-          {t('card.key', { hint: account.key_hint })}
-        </p>
+        <div className='grid gap-1 border-t pt-3 text-xs text-muted-foreground'>
+          <p className='break-all'>
+            {t('card.organization')} {account.organization_id || '—'}
+          </p>
+          <p>{t('card.key', { hint: account.key_hint })}</p>
+        </div>
       </CardContent>
     </Card>
   )

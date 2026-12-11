@@ -7,6 +7,7 @@ grantmeter tracks the OpenAI API credits that come with a ChatGPT Pro or Busines
 ```text
 $ grantmeter
 main
+  ID          gm_abcdefghij234567klmn
   Org         org-AbCdEf0123456789abcdef
   Grant       $140.00
   Used        $36.4182
@@ -120,13 +121,13 @@ Calibrate again after any of these: a plan upgrade or downgrade, a change in Bus
 
 ## Usage
 
-Add an account under a name of your choice. The name may contain letters, digits, dots, underscores and hyphens. The Admin Key is read from stdin; this example takes it from the clipboard and sets a full monthly grant of $200:
+Add an account under any name. The Admin Key is read from stdin; this example takes it from the clipboard and sets a full monthly grant of $200:
 
 ```bash
 pbpaste | grantmeter add main 200
 ```
 
-`add` checks the key and records the ID of the organization it belongs to, shown as `Org` in the output.
+`add` checks the key, records the organization it belongs to and gives the account an [ID](docs/api.md#account-id). Commands that take an account accept its name or its ID.
 
 Calibrate the grants. The Credit grants response JSON is read from stdin:
 
@@ -169,39 +170,13 @@ Terminal output shows times in the local time zone with the offset. JSON times a
 | Balance API | `:2920` | `GRANTMETER_LISTEN` | No sign-in. For NewAPI and other services on an internal network |
 | Admin dashboard | `:2921` | `GRANTMETER_ADMIN_LISTEN` | Sign-in required. For people, through a reverse proxy |
 
-The balance API answers with an account's balance in the shape of OpenAI's credit grants response. Every account is served at the same address; the `OpenAI-Organization` header, the one OpenAI's own API uses to select an organization, names the account by its organization ID:
+Query an account's balance with its ID:
 
-```text
-GET /v1/dashboard/billing/credit_grants
-OpenAI-Organization: org-AbCdEf0123456789abcdef
+```bash
+curl -H 'Grantmeter-Account: gm_abcdefghij234567klmn' http://127.0.0.1:2920/v1/dashboard/billing/credit_grants
 ```
 
-```json
-{
-  "object": "credit_summary",
-  "total_granted": 140,
-  "total_used": 36.4182,
-  "total_available": 103.5818,
-  "grants": {
-    "object": "list",
-    "data": [
-      {
-        "object": "credit_summary",
-        "grant_amount": 140,
-        "used_amount": 36.4182,
-        "effective_at": 1795598142.51873,
-        "expires_at": 1797402600
-      }
-    ]
-  }
-}
-```
-
-- `total_granted` is the grant of the current cycle, `total_available` is what remains of it, and `total_used` is the cycle spend capped at the grant. `grants.data` holds the current cycle.
-- Results are cached for one minute per account. The accounts file is read on every request, so `add` and `sync` take effect without a restart.
-- A request without the header gets 400, and an organization with no account gets 404. A failed OpenAI request gets 502 with the reason in `error.message`.
-- `GET /healthz` answers `ok`, and `grantmeter health` checks it from inside the container.
-- The balance API has no authentication. Run it on an internal network and do not publish its port.
+[docs/api.md](docs/api.md) describes the account ID, every endpoint, the response fields and the errors. The balance API has no authentication. Run it on an internal network and do not publish its port.
 
 With Docker Compose, using [deployments/compose.yaml](deployments/compose.yaml):
 
@@ -254,6 +229,7 @@ The dashboard is built on [shadcn-admin](https://github.com/satnaing/shadcn-admi
 
 | Field | Meaning |
 | --- | --- |
+| `id` | Account ID |
 | `name` | Account name |
 | `organization_id` | ID of the OpenAI organization the Admin Key belongs to |
 | `grant_amount` | Total grant of the current cycle, in US dollars like every amount below |
@@ -266,7 +242,7 @@ The dashboard is built on [shadcn-admin](https://github.com/satnaing/shadcn-admi
 | `overage` | Spend beyond the current grant, paid from purchased credits |
 | `estimated` | `true` when the current cycle is extrapolated from the calibration data |
 | `start_day_split` | `true` when the spend of the issue day was split by usage |
-| `error` | Why the query failed; a failed account has only `name`, `organization_id` and `error` |
+| `error` | Why the query failed; a failed account has only `id`, `name`, `organization_id` and `error` |
 
 ## How the numbers are computed
 
@@ -286,6 +262,7 @@ Accounts are stored in `~/.config/grantmeter/accounts.json`; set `GRANTMETER_CON
 {
   "accounts": [
     {
+      "id": "gm_abcdefghij234567klmn",
       "name": "main",
       "admin_key": "sk-admin-...",
       "organization_id": "org-AbCdEf0123456789abcdef",
