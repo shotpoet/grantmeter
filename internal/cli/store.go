@@ -41,6 +41,8 @@ type accountFile struct {
 	Administrators []administrator `json:"administrators,omitempty"`
 	// SessionSecret 是后台登录凭证的签名密钥
 	SessionSecret string `json:"session_secret,omitempty"`
+	// APIKey 是读取全部账户余额的 Admin API Key
+	APIKey *apiKey `json:"api_key,omitempty"`
 }
 
 // loadAccountFile 读取配置文件，文件不存在时返回空配置。

@@ -33,6 +33,12 @@ export type Account = {
   error?: string
 }
 
+/** Admin API Key 的信息，不含完整密钥 */
+export type APIKey = {
+  hint: string
+  created_at: string
+}
+
 export type SyncResult = {
   account: Account
   grants: number

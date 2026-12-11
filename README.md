@@ -159,7 +159,7 @@ Terminal output shows times in the local time zone with the offset. JSON times a
 | Listener | Default address | Variable | Access |
 | --- | --- | --- | --- |
 | Balance API | `:2920` | `GRANTMETER_LISTEN` | No sign-in. For NewAPI and other services on an internal network |
-| Admin dashboard | `:2921` | `GRANTMETER_ADMIN_LISTEN` | Sign-in required. For people, through a reverse proxy |
+| Admin dashboard | `:2921` | `GRANTMETER_ADMIN_LISTEN` | Sign-in required. Exposed through a reverse proxy |
 
 Query an account's balance with its ID:
 
@@ -200,6 +200,8 @@ docker compose exec grantmeter /grantmeter admin you@example.com
 ```
 
 Sign in, then change the email and the password under Settings.
+
+Settings also generates the Admin API Key, with which other systems call the [all balances endpoint](docs/api.md#all-balances).
 
 To serve the dashboard under a path of an existing site, set `GRANTMETER_ADMIN_BASE` to that path and proxy the path to the admin listener. For `/grantmeter` with nginx:
 

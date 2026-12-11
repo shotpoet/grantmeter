@@ -7,7 +7,7 @@
 | 服务 | 默认地址 | 环境变量 | 访问方式 |
 | --- | --- | --- | --- |
 | 余额接口 | `:2920` | `GRANTMETER_LISTEN` | 不需要登录，供内部网络里的服务调用 |
-| 后台接口与界面 | `:2921` | `GRANTMETER_ADMIN_LISTEN` | 需要登录 |
+| 后台接口与界面 | `:2921` | `GRANTMETER_ADMIN_LISTEN` | 需要登录；[全部账户余额](#全部账户余额)用 Admin API Key |
 
 ## 账户 ID
 
@@ -88,11 +88,68 @@ curl -H 'Grantmeter-Account: gm_abcdefghij234567klmn' http://grantmeter:2920/v1/
 
 `GET /healthz` 返回 `ok`，`grantmeter health` 在容器内调用它。
 
+## 全部账户余额
+
+后台端口上的接口，返回全部账户的余额与合计，用 Admin API Key 认证，可经反向代理从外部访问。
+
+Admin API Key 在后台的「设置」里生成，以 `gmak_` 开头，只在生成时显示一次，服务器只保存它的摘要。同一时间只有一个有效密钥，重新生成或吊销后原密钥立即失效。它只能调用本接口，与账户的 OpenAI Admin Key 无关。
+
+```text
+GET /api/balances
+Authorization: Bearer gmak_...
+```
+
+路径相对于 `GRANTMETER_ADMIN_BASE`：
+
+```bash
+curl -H 'Authorization: Bearer gmak_...' https://example.com/grantmeter/api/balances
+```
+
+```json
+{
+  "object": "balance_summary",
+  "total_granted": 140,
+  "total_used": 36.4182,
+  "total_available": 103.5818,
+  "accounts": [
+    {
+      "id": "gm_abcdefghij234567klmn",
+      "name": "main",
+      "organization_id": "org-AbCdEf0123456789abcdef",
+      "grant_amount": 140,
+      "granted_at": "2026-11-25T09:15:42.51873Z",
+      "expires_at": "2026-12-16T06:30:00Z",
+      "next_grant_at": "2026-12-16T06:30:00Z",
+      "next_grant_amount": 200,
+      "used": 36.4182,
+      "remaining": 103.5818,
+      "overage": 0,
+      "estimated": false,
+      "start_day_split": true
+    }
+  ]
+}
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `total_granted` | 各账户本期赠金之和，单位美元，下同 |
+| `total_used` | 各账户本期消耗之和，每个账户以本期赠金为上限 |
+| `total_available` | 各账户本期剩余之和 |
+| `accounts` | 全部账户，字段见 [JSON 字段](../README.zh-CN.md#json-字段) |
+
+无法算出余额的账户只有 `id`、`name`、`organization_id` 与 `error`，不计入合计。每个账户的结果缓存 1 分钟。
+
+| 状态码 | 原因 |
+| --- | --- |
+| 401 | 没有带 Admin API Key，或密钥无效 |
+| 500 | 账户配置文件无法读取 |
+
 ## 后台接口
 
 后台界面使用以下接口。路径相对于 `GRANTMETER_ADMIN_BASE`，请求体与响应体均为 JSON，错误响应结构同上。
 
-登录后下发会话 Cookie，除登录与退出外的接口都需要它。带请求体的 `POST`、`PUT` 请求以及 `DELETE` 请求须带 `X-Requested-With` 请求头，值任意。
+登录后下发会话 Cookie，除登录、退出与[全部账户余额](#全部账户余额)外的接口都需要它。带请求体的 `POST`、`PUT` 请求以及 `DELETE` 请求须带 `X-Requested-With` 请求头，值任意。
 
 | 请求 | 请求体 | 结果 |
 | --- | --- | --- |
@@ -105,5 +162,8 @@ curl -H 'Grantmeter-Account: gm_abcdefghij234567klmn' http://grantmeter:2920/v1/
 | `PUT /api/accounts/{id}` | `name`、`admin_key`（留空则保留密钥） | 修改账户 |
 | `DELETE /api/accounts/{id}` | | 删除账户 |
 | `POST /api/accounts/{id}/sync` | `response`：Credit grants 响应 JSON 的字符串 | 校准账户，返回 `account`、`grants` 与 `page_used` |
+| `GET /api/api-key` | | `api_key`：当前 Admin API Key 的 `hint`（末四位）与 `created_at`，没有时为 `null` |
+| `POST /api/api-key` | | 生成新密钥，返回 `key`、`hint` 与 `created_at` |
+| `DELETE /api/api-key` | | 吊销密钥 |
 
 账户包含 `id`、`name`、`organization_id`、`key_hint`（Admin Key 末四位）与 `calibrated`。已校准的账户另有 [JSON 字段](../README.zh-CN.md#json-字段) 里的额度字段，无法算出余额时为 `error`。

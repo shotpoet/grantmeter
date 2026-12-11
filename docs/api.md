@@ -7,7 +7,7 @@ English | [简体中文](api.zh-CN.md)
 | Listener | Default address | Variable | Access |
 | --- | --- | --- | --- |
 | Balance API | `:2920` | `GRANTMETER_LISTEN` | No sign-in. For services on an internal network |
-| Admin API and dashboard | `:2921` | `GRANTMETER_ADMIN_LISTEN` | Sign-in required |
+| Admin API and dashboard | `:2921` | `GRANTMETER_ADMIN_LISTEN` | Sign-in required; [all balances](#all-balances) takes the Admin API Key |
 
 ## Account ID
 
@@ -88,11 +88,68 @@ Errors have the shape `{ "error": { "message": "..." } }`:
 
 `GET /healthz` answers `ok`. `grantmeter health` calls it from inside the container.
 
+## All balances
+
+An endpoint of the admin listener that returns the balance of every account with totals. It is authenticated with the Admin API Key and can be reached from outside through the reverse proxy.
+
+Generate the Admin API Key under Settings in the dashboard. It starts with `gmak_`, is shown only once, and only its hash is stored. There is one valid key at a time: regenerating or revoking it disables the old one immediately. It grants access to this endpoint only, and is unrelated to the OpenAI Admin Keys of the accounts.
+
+```text
+GET /api/balances
+Authorization: Bearer gmak_...
+```
+
+The path is relative to `GRANTMETER_ADMIN_BASE`:
+
+```bash
+curl -H 'Authorization: Bearer gmak_...' https://example.com/grantmeter/api/balances
+```
+
+```json
+{
+  "object": "balance_summary",
+  "total_granted": 140,
+  "total_used": 36.4182,
+  "total_available": 103.5818,
+  "accounts": [
+    {
+      "id": "gm_abcdefghij234567klmn",
+      "name": "main",
+      "organization_id": "org-AbCdEf0123456789abcdef",
+      "grant_amount": 140,
+      "granted_at": "2026-11-25T09:15:42.51873Z",
+      "expires_at": "2026-12-16T06:30:00Z",
+      "next_grant_at": "2026-12-16T06:30:00Z",
+      "next_grant_amount": 200,
+      "used": 36.4182,
+      "remaining": 103.5818,
+      "overage": 0,
+      "estimated": false,
+      "start_day_split": true
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `total_granted` | Sum of the current grants, in US dollars like all amounts |
+| `total_used` | Sum of the current spend, each account capped at its grant |
+| `total_available` | Sum of what remains |
+| `accounts` | Every account, with the fields listed under [JSON fields](../README.md#json-fields) |
+
+An account whose balance cannot be computed has only `id`, `name`, `organization_id` and `error`, and is left out of the totals. Results are cached for one minute per account.
+
+| Status | Cause |
+| --- | --- |
+| 401 | The Admin API Key is missing or invalid |
+| 500 | The accounts file is unreadable |
+
 ## Admin API
 
 The dashboard uses these endpoints. Paths are relative to `GRANTMETER_ADMIN_BASE`. Request and response bodies are JSON, and errors have the same shape as above.
 
-Signing in sets a session cookie, which every endpoint except sign-in and sign-out requires. Every `POST` and `PUT` request with a body, and every `DELETE` request, must carry an `X-Requested-With` header with any value.
+Signing in sets a session cookie, which every endpoint except sign-in, sign-out and [all balances](#all-balances) requires. Every `POST` and `PUT` request with a body, and every `DELETE` request, must carry an `X-Requested-With` header with any value.
 
 | Request | Body | Result |
 | --- | --- | --- |
@@ -105,5 +162,8 @@ Signing in sets a session cookie, which every endpoint except sign-in and sign-o
 | `PUT /api/accounts/{id}` | `name`, `admin_key` (empty keeps the key) | Updates the account |
 | `DELETE /api/accounts/{id}` | | Removes the account |
 | `POST /api/accounts/{id}/sync` | `response`: the Credit grants response JSON as a string | Calibrates the account; returns `account`, `grants` and `page_used` |
+| `GET /api/api-key` | | `api_key`: `hint` (last four characters) and `created_at` of the Admin API Key, or `null` |
+| `POST /api/api-key` | | Generates a new key; returns `key`, `hint` and `created_at` |
+| `DELETE /api/api-key` | | Revokes the key |
 
 An account has `id`, `name`, `organization_id`, `key_hint` (last four characters of the Admin Key) and `calibrated`. A calibrated account also has the balance fields listed under [JSON fields](../README.md#json-fields), or `error` when the balance could not be computed.

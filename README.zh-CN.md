@@ -159,7 +159,7 @@ grantmeter remove primary
 | 服务 | 默认地址 | 环境变量 | 访问方式 |
 | --- | --- | --- | --- |
 | 余额接口 | `:2920` | `GRANTMETER_LISTEN` | 不需要登录，供内部网络里的 NewAPI 等服务调用 |
-| 后台管理 | `:2921` | `GRANTMETER_ADMIN_LISTEN` | 需要登录，经反向代理给人使用 |
+| 后台管理 | `:2921` | `GRANTMETER_ADMIN_LISTEN` | 需要登录，经反向代理对外提供 |
 
 携带账户 ID 查询余额：
 
@@ -200,6 +200,8 @@ docker compose exec grantmeter /grantmeter admin you@example.com
 ```
 
 登录后在「设置」里修改邮箱与密码。
+
+「设置」里还可以生成 Admin API Key，其他系统凭它调用[全部账户余额接口](docs/api.zh-CN.md#全部账户余额)。
 
 把后台挂在现有站点的某个路径下时，把 `GRANTMETER_ADMIN_BASE` 设为该路径，并把这个路径反向代理到后台的监听地址。以 nginx 挂在 `/grantmeter` 为例：
 
