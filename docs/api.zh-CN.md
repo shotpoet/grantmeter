@@ -101,7 +101,7 @@ curl -H 'Grantmeter-Account: gm_abcdefghij234567klmn' http://grantmeter:2920/v1/
 | `GET /api/session` | | 当前登录的管理员 |
 | `PUT /api/profile` | `email`、`current_password`、`new_password`（留空则不改密码） | 修改管理员资料 |
 | `GET /api/accounts` | | `accounts`：全部账户及其余额。带 `?refresh=1` 时不用缓存 |
-| `POST /api/accounts` | `name`、`monthly_amount`、`admin_key` | 添加账户并返回它，含新生成的 `id` |
+| `POST /api/accounts` | `name`、`monthly_amount`、`admin_key`、`response`（选填，同 `sync`） | 添加账户并返回它，含新生成的 `id`；带 `response` 时一并校准 |
 | `PUT /api/accounts/{id}` | `name`、`monthly_amount`、`admin_key`（留空则保留密钥） | 修改账户 |
 | `DELETE /api/accounts/{id}` | | 删除账户 |
 | `POST /api/accounts/{id}/sync` | `response`：Credit grants 响应 JSON 的字符串 | 校准账户，返回 `account`、`grants` 与 `page_used` |

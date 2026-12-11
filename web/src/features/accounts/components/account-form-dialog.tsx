@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { type Account, api } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { useI18n } from '@/context/i18n-provider'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,6 +27,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
+import { CalibrationInput } from './calibration-input'
 
 const ADMIN_KEYS_URL =
   'https://platform.openai.com/settings/organization/admin-keys'
@@ -52,6 +54,7 @@ export function AccountFormDialog({
       .string()
       .refine((value) => Number(value) > 0, t('add.monthlyInvalid')),
     admin_key: editing ? z.string() : z.string().min(1, t('add.keyRequired')),
+    response: z.string(),
   })
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -60,6 +63,7 @@ export function AccountFormDialog({
       name: account?.name ?? '',
       monthly_amount: account ? String(account.monthly_amount) : '',
       admin_key: '',
+      response: '',
     },
   })
 
@@ -72,7 +76,7 @@ export function AccountFormDialog({
       }
       return editing
         ? api.put(`/accounts/${encodeURIComponent(account.id)}`, body)
-        : api.post('/accounts', body)
+        : api.post('/accounts', { ...body, response: values.response.trim() })
     },
     onSuccess: async (_, values) => {
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
@@ -86,7 +90,12 @@ export function AccountFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-md'>
+      <DialogContent
+        className={cn(
+          'max-h-[calc(100svh-2rem)] overflow-y-auto',
+          editing ? 'sm:max-w-md' : 'sm:max-w-xl'
+        )}
+      >
         <DialogHeader className='text-start'>
           <DialogTitle>
             {editing ? t('edit.title', { name: account.name }) : t('add.title')}
@@ -167,6 +176,21 @@ export function AccountFormDialog({
                 </FormItem>
               )}
             />
+            {!editing && (
+              <FormField
+                control={form.control}
+                name='response'
+                render={({ field }) => (
+                  <div className='border-t pt-4'>
+                    <CalibrationInput
+                      label={t('add.response')}
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  </div>
+                )}
+              />
+            )}
           </form>
         </Form>
         <DialogFooter>

@@ -16,7 +16,7 @@ import { CopyButton } from './copy-button'
 
 const STORAGE_KEY = 'grantmeter-api-address'
 const BALANCE_PATH = '/v1/dashboard/billing/credit_grants'
-const ACCOUNT_HEADER = 'Grantmeter-Account'
+const ORGANIZATION_HEADER = 'OpenAI-Organization'
 
 type NewAPIDialogProps = {
   open: boolean
@@ -43,8 +43,8 @@ export function NewAPIDialog({
       converter: 'none',
       auth: {
         type: 'header',
-        name: ACCOUNT_HEADER,
-        value: account.id,
+        name: ORGANIZATION_HEADER,
+        value: account.organization_id,
       },
     },
     null,
@@ -54,8 +54,8 @@ export function NewAPIDialog({
   const fields = [
     { label: t('newapi.upstream'), value: upstream },
     { label: t('newapi.auth'), value: t('newapi.authValue'), plain: true },
-    { label: t('newapi.headerName'), value: ACCOUNT_HEADER },
-    { label: t('newapi.headerValue'), value: account.id },
+    { label: t('newapi.headerName'), value: ORGANIZATION_HEADER },
+    { label: t('newapi.headerValue'), value: account.organization_id },
   ]
 
   return (

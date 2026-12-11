@@ -294,16 +294,26 @@ func (s *adminServer) handleListAccounts(writer http.ResponseWriter, request *ht
 	writeJSON(writer, http.StatusOK, map[string]any{"accounts": views})
 }
 
-// handleCreateAccount 添加账户，Admin Key 经 OpenAI 校验后保存
+// handleCreateAccount 添加账户，Admin Key 经 OpenAI 校验后保存。带 Credit grants 响应时一并校准，响应无法解析时不添加账户
 func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *http.Request, _ administrator) {
 	var body struct {
 		Name          string  `json:"name"`
 		MonthlyAmount float64 `json:"monthly_amount"`
 		AdminKey      string  `json:"admin_key"`
+		Response      string  `json:"response"`
 	}
 
 	if !decodeBody(writer, request, &body) {
 		return
+	}
+
+	response := []byte(strings.TrimSpace(body.Response))
+	if len(response) > 0 {
+		_, err := grantmeter.ParseCreditGrants(response)
+		if err != nil {
+			writeError(writer, http.StatusBadRequest, err.Error())
+			return
+		}
 	}
 
 	storeMutex.Lock()
@@ -332,7 +342,17 @@ func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *h
 		return
 	}
 
-	writeJSON(writer, http.StatusOK, s.view(request, *file.find(name), lookup{refresh: true}))
+	account := file.find(name)
+
+	if len(response) > 0 {
+		_, _, err = file.calibrate(account, response, time.Now())
+		if err != nil {
+			writeError(writer, http.StatusInternalServerError, "could not save the accounts file")
+			return
+		}
+	}
+
+	writeJSON(writer, http.StatusOK, s.view(request, *account, lookup{refresh: true}))
 }
 
 // handleUpdateAccount 修改账户的名称与每月赠金，带新的 Admin Key 时一并更换密钥

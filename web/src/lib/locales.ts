@@ -89,6 +89,7 @@ const en = {
   'add.keyHint': 'Starts with sk-admin-. Create one on the platform:',
   'add.keyRequired': 'Paste the Admin Key.',
   'add.keyLink': 'Admin keys',
+  'add.response': 'Credit grants response JSON (optional)',
   'add.submit': 'Add account',
   'add.done': 'Added {name}',
 
@@ -243,6 +244,7 @@ const zh: Record<MessageKey, string> = {
   'add.keyHint': '以 sk-admin- 开头，在平台创建：',
   'add.keyRequired': '请粘贴 Admin Key。',
   'add.keyLink': 'Admin keys',
+  'add.response': 'Credit grants 响应 JSON（选填）',
   'add.submit': '添加账户',
   'add.done': '已添加 {name}',
 

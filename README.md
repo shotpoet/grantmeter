@@ -200,7 +200,7 @@ pbpaste | docker compose exec -T grantmeter /grantmeter sync main
 
 ## Admin dashboard
 
-The dashboard does in a browser what the commands do: it lists every account with its balance, adds, edits and removes accounts, calibrates an account from a pasted Credit grants response, and shows the values to enter in NewAPI for each account. It is available in English and Chinese, with light and dark themes. Admin Keys never leave the server; the dashboard shows only their last four characters.
+The dashboard does in a browser what the commands do: it lists every account with its balance, adds, edits and removes accounts, calibrates an account from a pasted Credit grants response, either while adding it or later from its menu, and shows the values to enter in NewAPI for each account. It is available in English and Chinese, with light and dark themes. Admin Keys never leave the server; the dashboard shows only their last four characters.
 
 Create an administrator. The command prints a generated password, and running it again for the same email resets the password:
 

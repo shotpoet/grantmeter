@@ -101,7 +101,7 @@ Signing in sets a session cookie, which every endpoint except sign-in and sign-o
 | `GET /api/session` | | The signed-in administrator |
 | `PUT /api/profile` | `email`, `current_password`, `new_password` (empty keeps the password) | Updates the administrator |
 | `GET /api/accounts` | | `accounts`: every account with its balance. `?refresh=1` skips the cache |
-| `POST /api/accounts` | `name`, `monthly_amount`, `admin_key` | Adds an account and returns it, with its new `id` |
+| `POST /api/accounts` | `name`, `monthly_amount`, `admin_key`, `response` (optional, as for `sync`) | Adds an account, calibrated when `response` is given, and returns it with its new `id` |
 | `PUT /api/accounts/{id}` | `name`, `monthly_amount`, `admin_key` (empty keeps the key) | Updates the account |
 | `DELETE /api/accounts/{id}` | | Removes the account |
 | `POST /api/accounts/{id}/sync` | `response`: the Credit grants response JSON as a string | Calibrates the account; returns `account`, `grants` and `page_used` |
