@@ -90,7 +90,7 @@ Errors have the shape `{ "error": { "message": "..." } }`:
 
 ## All balances
 
-An endpoint of the admin listener that returns the balance of every account with totals. It is authenticated with the Admin API Key and can be reached from outside through the reverse proxy.
+An endpoint of the admin listener that returns the balance of every account with totals. It is authenticated with the Admin API Key. Services in the same Docker Compose project reach it at `grantmeter:2921`; outside callers go through the reverse proxy.
 
 Generate the Admin API Key under Settings in the dashboard. It starts with `gmak_`, is shown only once, and only its hash is stored. There is one valid key at a time: regenerating or revoking it disables the old one immediately. It grants access to this endpoint only, and is unrelated to the OpenAI Admin Keys of the accounts.
 
@@ -99,7 +99,15 @@ GET /api/balances
 Authorization: Bearer gmak_...
 ```
 
-The path is relative to `GRANTMETER_ADMIN_BASE`:
+The path is relative to `GRANTMETER_ADMIN_BASE`, which is `/grantmeter` in these examples.
+
+Inside Docker Compose:
+
+```bash
+curl -H 'Authorization: Bearer gmak_...' http://grantmeter:2921/grantmeter/api/balances
+```
+
+Through the reverse proxy:
 
 ```bash
 curl -H 'Authorization: Bearer gmak_...' https://example.com/grantmeter/api/balances
