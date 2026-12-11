@@ -196,21 +196,11 @@ export function AccountCard({ account, onAction }: AccountCardProps) {
               )}
             </dl>
 
-            {(account.estimated || account.start_day_split) && (
-              <div className='grid gap-1 text-xs text-muted-foreground'>
-                {account.estimated && (
-                  <p className='flex gap-1.5'>
-                    <Info className='mt-0.5 size-3.5 shrink-0' />
-                    {t('note.estimated')}
-                  </p>
-                )}
-                {account.start_day_split && (
-                  <p className='flex gap-1.5'>
-                    <Info className='mt-0.5 size-3.5 shrink-0' />
-                    {t('note.split')}
-                  </p>
-                )}
-              </div>
+            {account.estimated && (
+              <p className='flex gap-1.5 text-xs text-muted-foreground'>
+                <Info className='mt-0.5 size-3.5 shrink-0' />
+                {t('note.estimated')}
+              </p>
             )}
           </>
         ) : account.error ? (
