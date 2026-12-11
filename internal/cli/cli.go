@@ -10,7 +10,6 @@ import (
 	"io"
 	"os"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -21,7 +20,7 @@ const usageText = `grantmeter tracks OpenAI subscription API credit grants: the 
 
 Usage:
   grantmeter [status] [-json] [account...]   Show all accounts, or the named ones
-  grantmeter add <account> <monthly-grant>   Add or update an account; the Admin Key is read from stdin
+  grantmeter add <account>                   Add or update an account; the Admin Key is read from stdin
   grantmeter sync <account>                  Calibrate grants; the Credit grants response JSON is read from stdin
   grantmeter rename <account> <new-name>     Rename an account
   grantmeter remove <account>                Remove an account
@@ -107,18 +106,10 @@ func Run(ctx context.Context, args []string) (err error) {
 	return
 }
 
-// addAccount 添加账户，账户已存在时更新它的 Admin Key 与每月赠金
+// addAccount 添加账户，账户已存在时更新它的 Admin Key
 func addAccount(ctx context.Context, file *accountFile, args []string) (err error) {
-	if len(args) != 2 {
-		err = errors.New("usage: grantmeter add <account> <monthly-grant>")
-		return
-	}
-
-	var monthlyAmount float64
-
-	monthlyAmount, err = strconv.ParseFloat(args[1], 64)
-	if err != nil {
-		err = fmt.Errorf("monthly grant must be a US dollar amount greater than 0: %s", args[1])
+	if len(args) != 1 {
+		err = errors.New("usage: grantmeter add <account>")
 		return
 	}
 
@@ -140,12 +131,7 @@ func addAccount(ctx context.Context, file *accountFile, args []string) (err erro
 		name = existing.Name
 	}
 
-	organization, created, err = file.upsertAccount(
-		ctx,
-		name,
-		monthlyAmount,
-		adminKey,
-	)
+	organization, created, err = file.upsertAccount(ctx, name, adminKey)
 	if err != nil {
 		return
 	}
@@ -157,13 +143,12 @@ func addAccount(ctx context.Context, file *accountFile, args []string) (err erro
 	}
 
 	fmt.Printf(
-		"%s %s: ID %s, organization %s (%s), monthly grant %s\n",
+		"%s %s: ID %s, organization %s (%s)\n",
 		action,
 		name,
 		file.find(name).ID,
 		organization.Title,
 		organization.ID,
-		formatAmount(monthlyAmount),
 	)
 
 	return

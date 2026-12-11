@@ -49,7 +49,7 @@ go install github.com/shotpoet/grantmeter/cmd/grantmeter@latest
 
 ## 每个账户需要的信息
 
-每个 OpenAI 账户需要三项信息：Admin Key、每月赠金整额、一次赠金校准数据。
+每个 OpenAI 账户需要两项信息：Admin Key 与一次赠金校准数据。
 
 ### Admin Key
 
@@ -58,15 +58,6 @@ go install github.com/shotpoet/grantmeter/cmd/grantmeter@latest
 3. 复制密钥。密钥以 `sk-admin-` 开头，只在创建时显示一次
 
 grantmeter 只调用上表中的三个读取接口。Admin Key 的说明见 [Admin APIs 指南](https://developers.openai.com/api/docs/guides/admin-apis)。
-
-### 每月赠金整额
-
-整额即订阅每次续费发放的金额，按[赠金规则](#赠金规则)一节由套餐决定。查看位置：
-
-- Pro：<https://chatgpt.com/settings/billing> 的 API credits 权益
-- Business：工作区的账单设置，或 <https://admin.openai.com/>
-
-首笔赠金经过折算，金额小于整额。`add` 命令填整额，首笔的实际金额由校准数据给出。
 
 ### 赠金校准数据
 
@@ -121,10 +112,10 @@ grantmeter 读取 `grants.data` 里编号以 `chatgpt_api_credits_promo_` 开头
 
 ## 使用
 
-添加账户，名称任意。Admin Key 从标准输入读取，下例从剪贴板读取密钥，每月赠金整额为 $200：
+添加账户，名称任意。Admin Key 从标准输入读取，下例从剪贴板读取密钥：
 
 ```bash
-pbpaste | grantmeter add main 200
+pbpaste | grantmeter add main
 ```
 
 `add` 会校验密钥、记下它所属的组织，并为账户生成 [ID](docs/api.zh-CN.md#账户-id)。命令里指定账户时用名称或 ID 均可。
@@ -147,7 +138,7 @@ grantmeter
 grantmeter -json main backup
 ```
 
-更新密钥或每月赠金时对同一名称再次执行 `add`，校准数据保留。修改账户名称，其余数据不变：
+更新密钥时对同一名称再次执行 `add`，校准数据保留。修改账户名称，其余数据不变：
 
 ```bash
 grantmeter rename main primary
@@ -189,7 +180,7 @@ docker compose up -d
 ```
 
 ```bash
-pbpaste | docker compose exec -T grantmeter /grantmeter add main 200
+pbpaste | docker compose exec -T grantmeter /grantmeter add main
 ```
 
 ```bash
@@ -248,6 +239,8 @@ location /grantmeter/ {
 
 **周期**：校准数据里同一时刻过期的赠金合并为一个周期，金额相加，发放时刻取最早的一笔。当前时间在校准数据的范围内时直接使用该周期；超出时从最后一个校准周期的过期时刻起按月推算，每个周期从上一周期的过期时刻开始，到下个月同日同时（UTC）结束，当月没有这一天时取月末，金额取每月赠金整额。
 
+**每月赠金整额**：从最后一个校准周期推算。首笔赠金按账期剩余时间折算，因此把该周期里的每笔赠金除以它占整月的比例，合计后取整到 10 美元。
+
 **下次发放**：本期的过期时刻。校准数据里有尚未生效的下一笔赠金时取它的发放时刻与金额，否则金额取每月赠金整额。
 
 **周期消耗**：Costs 接口按 UTC 自然日汇总花费。发放时刻之后的自然日整日计入；发放当天按计费项所属模型的分钟级 token 用量拆分，只计入发放时刻之后的占比，跨过发放时刻的那一分钟算作之后；没有分钟级用量的计费项整日计入。
@@ -266,7 +259,6 @@ location /grantmeter/ {
       "name": "main",
       "admin_key": "sk-admin-...",
       "organization_id": "org-AbCdEf0123456789abcdef",
-      "monthly_amount": 200,
       "grants": [
         {
           "id": "chatgpt_api_credits_promo_0123456789abcdef",
@@ -287,8 +279,7 @@ client := &grantmeter.Client{}
 
 status, err := client.Status(ctx, grantmeter.Account{
 	AdminKey:      adminKey,
-	MonthlyAmount: 200,
-	Grants:        grants,
+	Grants:   grants,
 }, time.Now())
 ```
 

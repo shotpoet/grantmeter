@@ -49,7 +49,7 @@ This binary has the command-line tool and the balance API, without the dashboard
 
 ## What each account needs
 
-Three things per OpenAI account: an Admin Key, the full monthly grant amount, and one set of grant calibration data.
+Two things per OpenAI account: an Admin Key and one set of grant calibration data.
 
 ### Admin Key
 
@@ -58,15 +58,6 @@ Three things per OpenAI account: an Admin Key, the full monthly grant amount, an
 3. Copy the key. It starts with `sk-admin-` and is shown only once.
 
 grantmeter calls only the three read endpoints in the table above. Admin Keys are described in the [Admin APIs guide](https://developers.openai.com/api/docs/guides/admin-apis).
-
-### Full monthly grant amount
-
-This is the amount issued at each renewal, set by the plan as listed under [Grant rules](#grant-rules). Where to see it:
-
-- Pro: the API credits benefit at <https://chatgpt.com/settings/billing>
-- Business: the workspace billing settings, or <https://admin.openai.com/>
-
-The first grant is prorated and smaller than the full amount. Give `add` the full amount; the actual amount of the first grant comes from the calibration data.
 
 ### Grant calibration data
 
@@ -121,10 +112,10 @@ Calibrate again after any of these: a plan upgrade or downgrade, a change in Bus
 
 ## Usage
 
-Add an account under any name. The Admin Key is read from stdin; this example takes it from the clipboard and sets a full monthly grant of $200:
+Add an account under any name. The Admin Key is read from stdin; this example takes it from the clipboard:
 
 ```bash
-pbpaste | grantmeter add main 200
+pbpaste | grantmeter add main
 ```
 
 `add` checks the key, records the organization it belongs to and gives the account an [ID](docs/api.md#account-id). Commands that take an account accept its name or its ID.
@@ -147,7 +138,7 @@ grantmeter
 grantmeter -json main backup
 ```
 
-To change the key or the monthly amount, run `add` again with the same name; the calibration data is kept. Rename an account, keeping everything else:
+To change the key, run `add` again with the same name; the calibration data is kept. Rename an account, keeping everything else:
 
 ```bash
 grantmeter rename main primary
@@ -189,7 +180,7 @@ docker compose up -d
 ```
 
 ```bash
-pbpaste | docker compose exec -T grantmeter /grantmeter add main 200
+pbpaste | docker compose exec -T grantmeter /grantmeter add main
 ```
 
 ```bash
@@ -248,6 +239,8 @@ The dashboard is built on [shadcn-admin](https://github.com/satnaing/shadcn-admi
 
 **Cycle.** Grants in the calibration data that expire at the same moment form one cycle: amounts are added and the issue time is the earliest one. While the current time falls inside the calibration data, that cycle is used as is. Beyond it, cycles are extrapolated month by month from the expiry of the last calibrated cycle: each starts when the previous one expires and ends on the same day and time (UTC) of the next month, or on the last day of a month that lacks that day, with the full monthly grant as its amount.
 
+**Full monthly grant.** Derived from the last calibrated cycle. The first grant is prorated, so each grant of that cycle is divided by the share of the month it covers; the sum is rounded to the nearest $10.
+
 **Next grant.** The expiry of the current cycle. If the calibration data holds a next grant that is not in effect yet, its issue time and amount are used; otherwise the amount is the full monthly grant.
 
 **Spend.** The Costs endpoint reports spend per UTC day. Days after the issue time count in full. The issue day is split by the per-minute token usage of each line item's model, counting only the share after the issue time; the minute that spans the issue time counts as after. Line items with no per-minute usage count in full.
@@ -266,7 +259,6 @@ Accounts are stored in `~/.config/grantmeter/accounts.json`; set `GRANTMETER_CON
       "name": "main",
       "admin_key": "sk-admin-...",
       "organization_id": "org-AbCdEf0123456789abcdef",
-      "monthly_amount": 200,
       "grants": [
         {
           "id": "chatgpt_api_credits_promo_0123456789abcdef",
@@ -287,8 +279,7 @@ client := &grantmeter.Client{}
 
 status, err := client.Status(ctx, grantmeter.Account{
 	AdminKey:      adminKey,
-	MonthlyAmount: 200,
-	Grants:        grants,
+	Grants:   grants,
 }, time.Now())
 ```
 

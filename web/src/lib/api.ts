@@ -18,7 +18,6 @@ export type Account = {
   id: string
   name: string
   organization_id: string
-  monthly_amount: number
   key_hint: string
   calibrated: boolean
   grant_amount?: number

@@ -147,20 +147,10 @@ func (f *accountFile) findAdministrator(email string) *administrator {
 	return nil
 }
 
-// upsertAccount 校验 Admin Key 并添加账户，账户已存在时更新它的密钥、所属组织与每月赠金
-func (f *accountFile) upsertAccount(
-	ctx context.Context,
-	name string,
-	monthlyAmount float64,
-	adminKey string,
-) (organization grantmeter.Organization, created bool, err error) {
+// upsertAccount 校验 Admin Key 并添加账户，账户已存在时更新它的密钥与所属组织
+func (f *accountFile) upsertAccount(ctx context.Context, name string, adminKey string) (organization grantmeter.Organization, created bool, err error) {
 	if name == "" {
 		err = errors.New("account name is required")
-		return
-	}
-
-	if monthlyAmount <= 0 {
-		err = errors.New("monthly grant must be a US dollar amount greater than 0")
 		return
 	}
 
@@ -186,7 +176,6 @@ func (f *accountFile) upsertAccount(
 
 	account.AdminKey = adminKey
 	account.OrganizationID = organization.ID
-	account.MonthlyAmount = monthlyAmount
 
 	err = f.save()
 

@@ -81,10 +81,6 @@ const en = {
     'The Admin Key is checked with OpenAI and stored on the server.',
   'add.name': 'Name',
   'add.nameRequired': 'Enter a name.',
-  'add.monthly': 'Full monthly grant (USD)',
-  'add.monthlyHint':
-    'The amount issued at each renewal: the plan price for Pro, or the seat total for Business.',
-  'add.monthlyInvalid': 'Enter an amount greater than 0.',
   'add.key': 'Admin Key',
   'add.keyHint': 'Starts with sk-admin-. Create one on the platform:',
   'add.keyRequired': 'Paste the Admin Key.',
@@ -94,8 +90,7 @@ const en = {
   'add.done': 'Added {name}',
 
   'edit.title': 'Edit {name}',
-  'edit.description':
-    'Change the name or the full monthly grant, or replace the Admin Key.',
+  'edit.description': 'Change the name or replace the Admin Key.',
   'edit.key': 'New Admin Key',
   'edit.keyHint': 'Leave empty to keep the current key.',
   'edit.submit': 'Save changes',
@@ -236,10 +231,6 @@ const zh: Record<MessageKey, string> = {
   'add.description': 'Admin Key 经 OpenAI 校验后保存在服务器上。',
   'add.name': '名称',
   'add.nameRequired': '请输入名称。',
-  'add.monthly': '每月赠金整额（美元）',
-  'add.monthlyHint':
-    '订阅每次续费发放的金额：Pro 为套餐价格，Business 为各席位合计。',
-  'add.monthlyInvalid': '请输入大于 0 的金额。',
   'add.key': 'Admin Key',
   'add.keyHint': '以 sk-admin- 开头，在平台创建：',
   'add.keyRequired': '请粘贴 Admin Key。',
@@ -249,7 +240,7 @@ const zh: Record<MessageKey, string> = {
   'add.done': '已添加 {name}',
 
   'edit.title': '编辑 {name}',
-  'edit.description': '修改名称、每月赠金整额，或更换 Admin Key。',
+  'edit.description': '修改名称，或更换 Admin Key。',
   'edit.key': '新的 Admin Key',
   'edit.keyHint': '留空则保留现有密钥。',
   'edit.submit': '保存',
