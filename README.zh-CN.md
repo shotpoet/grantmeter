@@ -7,6 +7,7 @@ grantmeter 计算 ChatGPT Pro／Business 订阅附带的 OpenAI API 赠金额度
 ```text
 $ grantmeter
 main
+  ID          gm_abcdefghij234567klmn
   Org         org-AbCdEf0123456789abcdef
   Grant       $140.00
   Used        $36.4182
@@ -120,13 +121,13 @@ grantmeter 读取 `grants.data` 里编号以 `chatgpt_api_credits_promo_` 开头
 
 ## 使用
 
-添加账户，名称自定，可用字母、数字、点、下划线与连字符。Admin Key 从标准输入读取，下例从剪贴板读取密钥，每月赠金整额为 $200：
+添加账户，名称任意。Admin Key 从标准输入读取，下例从剪贴板读取密钥，每月赠金整额为 $200：
 
 ```bash
 pbpaste | grantmeter add main 200
 ```
 
-`add` 会校验密钥并记下它所属组织的 ID，即输出里的 `Org`。
+`add` 会校验密钥、记下它所属的组织，并为账户生成 [ID](docs/api.zh-CN.md#账户-id)。命令里指定账户时用名称或 ID 均可。
 
 校准赠金，Credit grants 接口的响应 JSON 从标准输入读取：
 
@@ -169,39 +170,13 @@ grantmeter remove primary
 | 余额接口 | `:2920` | `GRANTMETER_LISTEN` | 不需要登录，供内部网络里的 NewAPI 等服务调用 |
 | 后台管理 | `:2921` | `GRANTMETER_ADMIN_LISTEN` | 需要登录，经反向代理给人使用 |
 
-余额接口按 OpenAI Credit grants 响应的结构返回一个账户的余额。所有账户共用同一个地址，由请求头 `OpenAI-Organization` 按组织 ID 指明账户，它也是 OpenAI 接口用来选择组织的请求头：
+携带账户 ID 查询余额：
 
-```text
-GET /v1/dashboard/billing/credit_grants
-OpenAI-Organization: org-AbCdEf0123456789abcdef
+```bash
+curl -H 'Grantmeter-Account: gm_abcdefghij234567klmn' http://127.0.0.1:2920/v1/dashboard/billing/credit_grants
 ```
 
-```json
-{
-  "object": "credit_summary",
-  "total_granted": 140,
-  "total_used": 36.4182,
-  "total_available": 103.5818,
-  "grants": {
-    "object": "list",
-    "data": [
-      {
-        "object": "credit_summary",
-        "grant_amount": 140,
-        "used_amount": 36.4182,
-        "effective_at": 1795598142.51873,
-        "expires_at": 1797402600
-      }
-    ]
-  }
-}
-```
-
-- `total_granted` 为本期赠金，`total_available` 为本期剩余，`total_used` 为周期消耗与本期赠金中的较小值，`grants.data` 为本期周期
-- 每个账户的结果缓存 1 分钟。账户配置文件每次请求重新读取，`add` 与 `sync` 的改动不用重启服务
-- 请求没有带该请求头返回 400，组织没有对应的账户返回 404；请求 OpenAI 失败返回 502，原因在 `error.message`
-- `GET /healthz` 返回 `ok`，`grantmeter health` 在容器内检查它
-- 余额接口不做鉴权，部署在内部网络，不对外发布端口
+账户 ID、全部接口、响应字段与错误见 [docs/api.zh-CN.md](docs/api.zh-CN.md)。余额接口不做鉴权，部署在内部网络，不对外发布端口。
 
 用 Docker Compose 运行时使用 [deployments/compose.yaml](deployments/compose.yaml)：
 
@@ -254,6 +229,7 @@ location /grantmeter/ {
 
 | 字段 | 含义 |
 | --- | --- |
+| `id` | 账户 ID |
 | `name` | 账户名称 |
 | `organization_id` | Admin Key 所属 OpenAI 组织的 ID |
 | `grant_amount` | 本期赠金总额，单位美元，下同 |
@@ -266,7 +242,7 @@ location /grantmeter/ {
 | `overage` | 花费超出本期赠金的部分，由充值余额支付 |
 | `estimated` | `true` 表示本期由校准数据按月推算得出 |
 | `start_day_split` | `true` 表示发放当天的花费按用量比例计入本期 |
-| `error` | 查询失败的原因，失败的账户只有 `name`、`organization_id` 与 `error` |
+| `error` | 查询失败的原因，失败的账户只有 `id`、`name`、`organization_id` 与 `error` |
 
 ## 计算口径
 
@@ -286,6 +262,7 @@ location /grantmeter/ {
 {
   "accounts": [
     {
+      "id": "gm_abcdefghij234567klmn",
       "name": "main",
       "admin_key": "sk-admin-...",
       "organization_id": "org-AbCdEf0123456789abcdef",

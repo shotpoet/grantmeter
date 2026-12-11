@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +14,12 @@ import (
 	"time"
 
 	"github.com/shotpoet/grantmeter"
+)
+
+// accountIDPrefix 是账户 ID 的前缀，accountIDLength 是前缀之后随机部分的长度
+const (
+	accountIDPrefix = "gm_"
+	accountIDLength = 20
 )
 
 // storeMutex 让服务进程内对配置文件的读改写依次进行
@@ -109,17 +116,17 @@ func (f *accountFile) save() (err error) {
 	return
 }
 
-// selectAccounts 返回指定名称的账户，names 为空时返回全部账户
-func (f *accountFile) selectAccounts(names []string) (accounts []grantmeter.Account, err error) {
-	if len(names) == 0 {
+// selectAccounts 返回指定 ID 或名称的账户，keys 为空时返回全部账户
+func (f *accountFile) selectAccounts(keys []string) (accounts []grantmeter.Account, err error) {
+	if len(keys) == 0 {
 		accounts = f.Accounts
 		return
 	}
 
-	for _, name := range names {
-		account := f.find(name)
+	for _, key := range keys {
+		account := f.find(key)
 		if account == nil {
-			err = fmt.Errorf("no account named %s", name)
+			err = fmt.Errorf("no account %s", key)
 			return
 		}
 
@@ -147,8 +154,8 @@ func (f *accountFile) upsertAccount(
 	monthlyAmount float64,
 	adminKey string,
 ) (organization grantmeter.Organization, created bool, err error) {
-	if !accountNamePattern.MatchString(name) {
-		err = fmt.Errorf("account name may only contain letters, digits, dots, underscores and hyphens: %s", name)
+	if name == "" {
+		err = errors.New("account name is required")
 		return
 	}
 
@@ -163,16 +170,17 @@ func (f *accountFile) upsertAccount(
 		return
 	}
 
-	if other := f.findByOrganization(organization.ID); other != nil && other.Name != name {
+	account := f.find(name)
+
+	if other := f.findByOrganization(organization.ID); other != nil && other != account {
 		err = fmt.Errorf("organization %s already belongs to account %s", organization.ID, other.Name)
 		return
 	}
 
-	account := f.find(name)
 	if account == nil {
 		created = true
 
-		f.Accounts = append(f.Accounts, grantmeter.Account{Name: name})
+		f.Accounts = append(f.Accounts, grantmeter.Account{ID: newAccountID(), Name: name})
 		account = &f.Accounts[len(f.Accounts)-1]
 	}
 
@@ -185,18 +193,18 @@ func (f *accountFile) upsertAccount(
 	return
 }
 
-// renameAccount 修改账户名称，新名称须合法且未被其他账户使用
+// renameAccount 修改账户名称，新名称不能为空，也不能是其他账户的名称或 ID
 func (f *accountFile) renameAccount(account *grantmeter.Account, name string) (err error) {
 	if name == account.Name {
 		return
 	}
 
-	if !accountNamePattern.MatchString(name) {
-		err = fmt.Errorf("account name may only contain letters, digits, dots, underscores and hyphens: %s", name)
+	if name == "" {
+		err = errors.New("account name is required")
 		return
 	}
 
-	if f.find(name) != nil {
+	if other := f.find(name); other != nil && other != account {
 		err = fmt.Errorf("an account named %s already exists", name)
 		return
 	}
@@ -244,13 +252,51 @@ func (f *accountFile) findByOrganization(organizationID string) *grantmeter.Acco
 	return nil
 }
 
-// find 按名称查找账户，没有则返回 nil
-func (f *accountFile) find(name string) *grantmeter.Account {
+// find 按 ID 或名称查找账户，ID 优先，没有则返回 nil
+func (f *accountFile) find(key string) *grantmeter.Account {
+	if account := f.findByID(key); account != nil {
+		return account
+	}
+
 	for index := range f.Accounts {
-		if f.Accounts[index].Name == name {
+		if f.Accounts[index].Name == key {
 			return &f.Accounts[index]
 		}
 	}
 
 	return nil
+}
+
+// findByID 按账户 ID 查找账户，没有则返回 nil
+func (f *accountFile) findByID(id string) *grantmeter.Account {
+	for index := range f.Accounts {
+		if id != "" && f.Accounts[index].ID == id {
+			return &f.Accounts[index]
+		}
+	}
+
+	return nil
+}
+
+// assignAccountIDs 为配置文件里没有 ID 的账户生成 ID 并保存
+func (f *accountFile) assignAccountIDs() (err error) {
+	assigned := false
+
+	for index := range f.Accounts {
+		if f.Accounts[index].ID == "" {
+			f.Accounts[index].ID = newAccountID()
+			assigned = true
+		}
+	}
+
+	if assigned {
+		err = f.save()
+	}
+
+	return
+}
+
+// newAccountID 生成随机的账户 ID
+func newAccountID() string {
+	return accountIDPrefix + strings.ToLower(rand.Text()[:accountIDLength])
 }

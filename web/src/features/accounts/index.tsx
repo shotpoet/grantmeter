@@ -46,9 +46,9 @@ export function Accounts() {
   })
 
   const remove = useMutation({
-    mutationFn: (name: string) =>
-      api.delete(`/accounts/${encodeURIComponent(name)}`),
-    onSuccess: async (_, name) => {
+    mutationFn: ({ id }: Account) =>
+      api.delete(`/accounts/${encodeURIComponent(id)}`),
+    onSuccess: async (_, { name }) => {
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
       toast.success(t('delete.done', { name }))
       setDialog(null)
@@ -132,7 +132,7 @@ export function Accounts() {
             <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
               {list.map((account) => (
                 <AccountCard
-                  key={account.name}
+                  key={account.id}
                   account={account}
                   onAction={(type, selected) =>
                     setDialog({ type, account: selected })
@@ -170,7 +170,7 @@ export function Accounts() {
             cancelBtnText={t('common.cancel')}
             destructive
             isLoading={remove.isPending}
-            handleConfirm={() => remove.mutate(target.name)}
+            handleConfirm={() => remove.mutate(target)}
           />
         </>
       )}

@@ -80,8 +80,7 @@ const en = {
   'add.description':
     'The Admin Key is checked with OpenAI and stored on the server.',
   'add.name': 'Name',
-  'add.nameHint': 'Letters, digits, dots, underscores and hyphens.',
-  'add.nameInvalid': 'Use letters, digits, dots, underscores and hyphens.',
+  'add.nameRequired': 'Enter a name.',
   'add.monthly': 'Full monthly grant (USD)',
   'add.monthlyHint':
     'The amount issued at each renewal: the plan price for Pro, or the seat total for Business.',
@@ -235,8 +234,7 @@ const zh: Record<MessageKey, string> = {
   'add.title': '添加账户',
   'add.description': 'Admin Key 经 OpenAI 校验后保存在服务器上。',
   'add.name': '名称',
-  'add.nameHint': '可用字母、数字、点、下划线与连字符。',
-  'add.nameInvalid': '只能使用字母、数字、点、下划线与连字符。',
+  'add.nameRequired': '请输入名称。',
   'add.monthly': '每月赠金整额（美元）',
   'add.monthlyHint':
     '订阅每次续费发放的金额：Pro 为套餐价格，Business 为各席位合计。',

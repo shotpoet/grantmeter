@@ -47,7 +47,7 @@ export function AccountFormDialog({
   const editing = account !== undefined
 
   const formSchema = z.object({
-    name: z.string().regex(/^[A-Za-z0-9._-]+$/, t('add.nameInvalid')),
+    name: z.string().trim().min(1, t('add.nameRequired')),
     monthly_amount: z
       .string()
       .refine((value) => Number(value) > 0, t('add.monthlyInvalid')),
@@ -71,7 +71,7 @@ export function AccountFormDialog({
         admin_key: values.admin_key.trim(),
       }
       return editing
-        ? api.put(`/accounts/${encodeURIComponent(account.name)}`, body)
+        ? api.put(`/accounts/${encodeURIComponent(account.id)}`, body)
         : api.post('/accounts', body)
     },
     onSuccess: async (_, values) => {
@@ -110,7 +110,6 @@ export function AccountFormDialog({
                   <FormControl>
                     <Input placeholder='main' autoComplete='off' {...field} />
                   </FormControl>
-                  <FormDescription>{t('add.nameHint')}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -43,13 +42,11 @@ const timeLayout = "2006-01-02 15:04:05 -07:00"
 // Version 是构建时写入的版本号
 var Version = "dev"
 
-// accountNamePattern 限定账户名称的字符，名称会出现在 HTTP 服务的路径里
-var accountNamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
-
 var client = &grantmeter.Client{}
 
 // report 是一个账户的查询结果，失败时只有名称与原因
 type report struct {
+	ID             string `json:"id"`
 	Name           string `json:"name"`
 	OrganizationID string `json:"organization_id"`
 	*grantmeter.Status
@@ -83,6 +80,11 @@ func Run(ctx context.Context, args []string) (err error) {
 	var file *accountFile
 
 	file, err = loadAccountFile()
+	if err != nil {
+		return
+	}
+
+	err = file.assignAccountIDs()
 	if err != nil {
 		return
 	}
@@ -132,9 +134,15 @@ func addAccount(ctx context.Context, file *accountFile, args []string) (err erro
 		created      bool
 	)
 
+	// 参数是已有账户的 ID 时更新该账户
+	name := strings.TrimSpace(args[0])
+	if existing := file.find(name); existing != nil {
+		name = existing.Name
+	}
+
 	organization, created, err = file.upsertAccount(
 		ctx,
-		args[0],
+		name,
 		monthlyAmount,
 		adminKey,
 	)
@@ -149,9 +157,10 @@ func addAccount(ctx context.Context, file *accountFile, args []string) (err erro
 	}
 
 	fmt.Printf(
-		"%s %s: organization %s (%s), monthly grant %s\n",
+		"%s %s: ID %s, organization %s (%s), monthly grant %s\n",
 		action,
-		args[0],
+		name,
+		file.find(name).ID,
 		organization.Title,
 		organization.ID,
 		formatAmount(monthlyAmount),
@@ -169,7 +178,7 @@ func syncAccount(ctx context.Context, file *accountFile, args []string) (err err
 
 	account := file.find(args[0])
 	if account == nil {
-		err = fmt.Errorf("no account named %s, run grantmeter add first", args[0])
+		err = fmt.Errorf("no account %s, run grantmeter add first", args[0])
 		return
 	}
 
@@ -214,16 +223,18 @@ func renameAccount(file *accountFile, args []string) (err error) {
 
 	account := file.find(args[0])
 	if account == nil {
-		err = fmt.Errorf("no account named %s", args[0])
+		err = fmt.Errorf("no account %s", args[0])
 		return
 	}
 
-	err = file.renameAccount(account, args[1])
+	previous := account.Name
+
+	err = file.renameAccount(account, strings.TrimSpace(args[1]))
 	if err != nil {
 		return
 	}
 
-	fmt.Printf("Renamed %s to %s\n", args[0], args[1])
+	fmt.Printf("Renamed %s to %s\n", previous, account.Name)
 
 	return
 }
@@ -235,13 +246,16 @@ func removeAccount(file *accountFile, args []string) (err error) {
 		return
 	}
 
-	if file.find(args[0]) == nil {
-		err = fmt.Errorf("no account named %s", args[0])
+	target := file.find(args[0])
+	if target == nil {
+		err = fmt.Errorf("no account %s", args[0])
 		return
 	}
 
+	id, name := target.ID, target.Name
+
 	file.Accounts = slices.DeleteFunc(file.Accounts, func(account grantmeter.Account) bool {
-		return account.Name == args[0]
+		return account.ID == id
 	})
 
 	err = file.save()
@@ -249,7 +263,7 @@ func removeAccount(file *accountFile, args []string) (err error) {
 		return
 	}
 
-	fmt.Printf("Removed %s\n", args[0])
+	fmt.Printf("Removed %s\n", name)
 
 	return
 }
@@ -299,10 +313,10 @@ func resetAdministrator(file *accountFile, args []string) (err error) {
 
 // showStatus 输出全部或指定账户的额度，带 -json 时输出 JSON
 func showStatus(ctx context.Context, file *accountFile, args []string) (err error) {
-	// 参数里除 -json 外都是账户名称
+	// 参数里除 -json 外都是账户 ID 或名称
 	jsonOutput := false
 
-	var names []string
+	var keys []string
 
 	for _, arg := range args {
 		if arg == "-json" || arg == "--json" {
@@ -310,12 +324,12 @@ func showStatus(ctx context.Context, file *accountFile, args []string) (err erro
 			continue
 		}
 
-		names = append(names, arg)
+		keys = append(keys, arg)
 	}
 
 	var accounts []grantmeter.Account
 
-	accounts, err = file.selectAccounts(names)
+	accounts, err = file.selectAccounts(keys)
 	if err != nil {
 		return
 	}
@@ -358,6 +372,7 @@ func showStatus(ctx context.Context, file *accountFile, args []string) (err erro
 
 // newReport 查询一个账户的额度，失败原因记入 Error
 func newReport(ctx context.Context, account grantmeter.Account, now time.Time) (current report) {
+	current.ID = account.ID
 	current.Name = account.Name
 	current.OrganizationID = account.OrganizationID
 
@@ -375,6 +390,7 @@ func newReport(ctx context.Context, account grantmeter.Account, now time.Time) (
 // printReport 按固定宽度的标签逐行输出一个账户的额度
 func printReport(current report, now time.Time) {
 	fmt.Println(current.Name)
+	fmt.Printf("  ID          %s\n", current.ID)
 	fmt.Printf("  Org         %s\n", current.OrganizationID)
 
 	if current.Status == nil {

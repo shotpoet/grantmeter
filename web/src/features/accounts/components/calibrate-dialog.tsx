@@ -39,7 +39,7 @@ export function CalibrateDialog({
     mutationFn: async () =>
       (
         await api.post<SyncResult>(
-          `/accounts/${encodeURIComponent(account.name)}/sync`,
+          `/accounts/${encodeURIComponent(account.id)}/sync`,
           { response }
         )
       ).data,

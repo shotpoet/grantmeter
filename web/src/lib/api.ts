@@ -15,6 +15,7 @@ export type Session = {
 
 /** 一个 OpenAI 账户及其当前赠金周期的额度，未校准或计算失败时没有额度字段 */
 export type Account = {
+  id: string
   name: string
   organization_id: string
   monthly_amount: number

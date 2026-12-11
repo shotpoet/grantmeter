@@ -32,6 +32,7 @@ type adminServer struct {
 
 // accountView 是后台看到的一个账户，不含 Admin Key
 type accountView struct {
+	ID             string  `json:"id"`
 	Name           string  `json:"name"`
 	OrganizationID string  `json:"organization_id"`
 	MonthlyAmount  float64 `json:"monthly_amount"`
@@ -88,9 +89,9 @@ func (s *adminServer) handler() http.Handler {
 	mux.HandleFunc("PUT /api/profile", s.authenticated(s.handleProfile))
 	mux.HandleFunc("GET /api/accounts", s.authenticated(s.handleListAccounts))
 	mux.HandleFunc("POST /api/accounts", s.authenticated(s.handleCreateAccount))
-	mux.HandleFunc("PUT /api/accounts/{name}", s.authenticated(s.handleUpdateAccount))
-	mux.HandleFunc("DELETE /api/accounts/{name}", s.authenticated(s.handleDeleteAccount))
-	mux.HandleFunc("POST /api/accounts/{name}/sync", s.authenticated(s.handleSyncAccount))
+	mux.HandleFunc("PUT /api/accounts/{id}", s.authenticated(s.handleUpdateAccount))
+	mux.HandleFunc("DELETE /api/accounts/{id}", s.authenticated(s.handleDeleteAccount))
+	mux.HandleFunc("POST /api/accounts/{id}/sync", s.authenticated(s.handleSyncAccount))
 	mux.HandleFunc("/api/", func(writer http.ResponseWriter, _ *http.Request) {
 		writeError(writer, http.StatusNotFound, "not found")
 	})
@@ -355,7 +356,7 @@ func (s *adminServer) handleUpdateAccount(writer http.ResponseWriter, request *h
 		return
 	}
 
-	account := file.find(request.PathValue("name"))
+	account := file.findByID(request.PathValue("id"))
 	if account == nil {
 		writeError(writer, http.StatusNotFound, "no such account")
 		return
@@ -399,8 +400,8 @@ func (s *adminServer) handleDeleteAccount(writer http.ResponseWriter, request *h
 		return
 	}
 
-	name := request.PathValue("name")
-	if file.find(name) == nil {
+	id := request.PathValue("id")
+	if file.findByID(id) == nil {
 		writeError(writer, http.StatusNotFound, "no such account")
 		return
 	}
@@ -408,7 +409,7 @@ func (s *adminServer) handleDeleteAccount(writer http.ResponseWriter, request *h
 	kept := file.Accounts[:0]
 
 	for _, account := range file.Accounts {
-		if account.Name != name {
+		if account.ID != id {
 			kept = append(kept, account)
 		}
 	}
@@ -443,7 +444,7 @@ func (s *adminServer) handleSyncAccount(writer http.ResponseWriter, request *htt
 		return
 	}
 
-	account := file.find(request.PathValue("name"))
+	account := file.findByID(request.PathValue("id"))
 	if account == nil {
 		writeError(writer, http.StatusNotFound, "no such account")
 		return
@@ -513,6 +514,7 @@ type lookup struct {
 // view 组装后台看到的账户信息。已校准的账户附带额度，计算失败时附带原因
 func (s *adminServer) view(request *http.Request, account grantmeter.Account, options lookup) (current accountView) {
 	current = accountView{
+		ID:             account.ID,
 		Name:           account.Name,
 		OrganizationID: account.OrganizationID,
 		MonthlyAmount:  account.MonthlyAmount,

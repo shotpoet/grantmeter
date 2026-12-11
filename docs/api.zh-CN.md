@@ -1,0 +1,109 @@
+# HTTP 接口
+
+[English](api.md) | 简体中文
+
+`grantmeter serve` 启动两个服务：
+
+| 服务 | 默认地址 | 环境变量 | 访问方式 |
+| --- | --- | --- | --- |
+| 余额接口 | `:2920` | `GRANTMETER_LISTEN` | 不需要登录，供内部网络里的服务调用 |
+| 后台接口与界面 | `:2921` | `GRANTMETER_ADMIN_LISTEN` | 需要登录 |
+
+## 账户 ID
+
+添加账户时自动生成 ID，形如 `gm_abcdefghij234567klmn`：`gm_` 加 20 位小写字母与数字。ID 固定不变，改名后仍是原来的 ID；删除账户后重新添加会得到新的 ID。
+
+账户名称可任意填写，不能为空，不能与其他账户重名。
+
+查看 ID 的位置：
+
+- 后台的账户卡片，带复制按钮
+- `grantmeter add` 与 `grantmeter status` 的输出
+
+## 余额接口
+
+余额接口不做鉴权，部署在内部网络，不对外发布端口。
+
+### 查询余额
+
+```text
+GET /v1/dashboard/billing/credit_grants
+Grantmeter-Account: gm_abcdefghij234567klmn
+```
+
+```bash
+curl -H 'Grantmeter-Account: gm_abcdefghij234567klmn' http://grantmeter:2920/v1/dashboard/billing/credit_grants
+```
+
+用下面任一请求头指明账户，两个都带时以 `Grantmeter-Account` 为准。
+
+| 请求头 | 值 |
+| --- | --- |
+| `Grantmeter-Account` | 账户 ID |
+| `OpenAI-Organization` | 账户所属 OpenAI 组织的 ID |
+
+响应与 OpenAI Credit grants 接口的结构相同，金额单位为美元，时间为 Unix 秒：
+
+```json
+{
+  "object": "credit_summary",
+  "total_granted": 140,
+  "total_used": 36.4182,
+  "total_available": 103.5818,
+  "grants": {
+    "object": "list",
+    "data": [
+      {
+        "object": "credit_summary",
+        "grant_amount": 140,
+        "used_amount": 36.4182,
+        "effective_at": 1795598142.51873,
+        "expires_at": 1797402600
+      }
+    ]
+  }
+}
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `total_granted` | 本期赠金 |
+| `total_used` | 本期消耗，以本期赠金为上限 |
+| `total_available` | 本期剩余 |
+| `grants.data[0].effective_at` | 本期赠金的发放时刻 |
+| `grants.data[0].expires_at` | 本期赠金的过期时刻，也是下一笔的发放时刻 |
+
+每个账户的结果缓存 1 分钟。账户的改动不用重启服务即可生效。
+
+错误响应的结构为 `{ "error": { "message": "..." } }`：
+
+| 状态码 | 原因 |
+| --- | --- |
+| 400 | 两个请求头都没有带 |
+| 404 | 请求头没有对应的账户 |
+| 500 | 账户配置文件无法读取 |
+| 502 | 无法算出余额：请求 OpenAI 失败，或账户尚未校准 |
+
+### 健康检查
+
+`GET /healthz` 返回 `ok`，`grantmeter health` 在容器内调用它。
+
+## 后台接口
+
+后台界面使用以下接口。路径相对于 `GRANTMETER_ADMIN_BASE`，请求体与响应体均为 JSON，错误响应结构同上。
+
+登录后下发会话 Cookie，除登录与退出外的接口都需要它。带请求体的 `POST`、`PUT` 请求以及 `DELETE` 请求须带 `X-Requested-With` 请求头，值任意。
+
+| 请求 | 请求体 | 结果 |
+| --- | --- | --- |
+| `POST /api/login` | `email`、`password` | 登录 |
+| `POST /api/logout` | | 退出登录 |
+| `GET /api/session` | | 当前登录的管理员 |
+| `PUT /api/profile` | `email`、`current_password`、`new_password`（留空则不改密码） | 修改管理员资料 |
+| `GET /api/accounts` | | `accounts`：全部账户及其余额。带 `?refresh=1` 时不用缓存 |
+| `POST /api/accounts` | `name`、`monthly_amount`、`admin_key` | 添加账户并返回它，含新生成的 `id` |
+| `PUT /api/accounts/{id}` | `name`、`monthly_amount`、`admin_key`（留空则保留密钥） | 修改账户 |
+| `DELETE /api/accounts/{id}` | | 删除账户 |
+| `POST /api/accounts/{id}/sync` | `response`：Credit grants 响应 JSON 的字符串 | 校准账户，返回 `account`、`grants` 与 `page_used` |
+
+账户包含 `id`、`name`、`organization_id`、`monthly_amount`、`key_hint`（Admin Key 末四位）与 `calibrated`。已校准的账户另有 [JSON 字段](../README.zh-CN.md#json-字段) 里的额度字段，无法算出余额时为 `error`。
