@@ -32,10 +32,9 @@ type adminServer struct {
 
 // accountView 是后台看到的一个账户，不含 Admin Key
 type accountView struct {
-	ID             string  `json:"id"`
-	Name           string  `json:"name"`
-	OrganizationID string  `json:"organization_id"`
-	MonthlyAmount  float64 `json:"monthly_amount"`
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	OrganizationID string `json:"organization_id"`
 	// KeyHint 是 Admin Key 的末 4 位
 	KeyHint string `json:"key_hint"`
 	// Calibrated 表示账户已有校准数据
@@ -297,10 +296,9 @@ func (s *adminServer) handleListAccounts(writer http.ResponseWriter, request *ht
 // handleCreateAccount 添加账户，Admin Key 经 OpenAI 校验后保存。带 Credit grants 响应时一并校准，响应无法解析时不添加账户
 func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *http.Request, _ administrator) {
 	var body struct {
-		Name          string  `json:"name"`
-		MonthlyAmount float64 `json:"monthly_amount"`
-		AdminKey      string  `json:"admin_key"`
-		Response      string  `json:"response"`
+		Name     string `json:"name"`
+		AdminKey string `json:"admin_key"`
+		Response string `json:"response"`
 	}
 
 	if !decodeBody(writer, request, &body) {
@@ -331,12 +329,7 @@ func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *h
 		return
 	}
 
-	_, _, err = file.upsertAccount(
-		request.Context(),
-		name,
-		body.MonthlyAmount,
-		strings.TrimSpace(body.AdminKey),
-	)
+	_, _, err = file.upsertAccount(request.Context(), name, strings.TrimSpace(body.AdminKey))
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
@@ -355,12 +348,11 @@ func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *h
 	writeJSON(writer, http.StatusOK, s.view(request, *account, lookup{refresh: true}))
 }
 
-// handleUpdateAccount 修改账户的名称与每月赠金，带新的 Admin Key 时一并更换密钥
+// handleUpdateAccount 修改账户的名称，带新的 Admin Key 时一并更换密钥
 func (s *adminServer) handleUpdateAccount(writer http.ResponseWriter, request *http.Request, _ administrator) {
 	var body struct {
-		Name          string  `json:"name"`
-		MonthlyAmount float64 `json:"monthly_amount"`
-		AdminKey      string  `json:"admin_key"`
+		Name     string `json:"name"`
+		AdminKey string `json:"admin_key"`
 	}
 
 	if !decodeBody(writer, request, &body) {
@@ -395,12 +387,7 @@ func (s *adminServer) handleUpdateAccount(writer http.ResponseWriter, request *h
 		adminKey = account.AdminKey
 	}
 
-	_, _, err = file.upsertAccount(
-		request.Context(),
-		account.Name,
-		body.MonthlyAmount,
-		adminKey,
-	)
+	_, _, err = file.upsertAccount(request.Context(), account.Name, adminKey)
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
@@ -537,7 +524,6 @@ func (s *adminServer) view(request *http.Request, account grantmeter.Account, op
 		ID:             account.ID,
 		Name:           account.Name,
 		OrganizationID: account.OrganizationID,
-		MonthlyAmount:  account.MonthlyAmount,
 		Calibrated:     len(account.Grants) > 0,
 	}
 

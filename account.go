@@ -37,8 +37,6 @@ type Account struct {
 	AdminKey string `json:"admin_key"`
 	// OrganizationID 是 Admin Key 所属的 OpenAI 组织
 	OrganizationID string `json:"organization_id"`
-	// MonthlyAmount 是订阅每次续费发放的赠金整额
-	MonthlyAmount float64 `json:"monthly_amount"`
 	// Grants 是校准时从 Credit grants 接口读到的订阅赠金
 	Grants []Grant `json:"grants"`
 }
@@ -96,7 +94,7 @@ func ParseCreditGrants(body []byte) (creditGrants []CreditGrant, err error) {
 }
 
 // CycleAt 返回 moment 所在的赠金周期。moment 超出校准数据时，
-// 从最后一个校准周期的过期时刻起按月推算，金额取 MonthlyAmount
+// 从最后一个校准周期的过期时刻起按月推算，金额取 MonthlyAmount 的结果
 func (a Account) CycleAt(moment time.Time) (cycle Cycle, err error) {
 	knownCycles := a.knownCycles()
 	if len(knownCycles) == 0 {
@@ -120,13 +118,44 @@ func (a Account) CycleAt(moment time.Time) (cycle Cycle, err error) {
 	}
 
 	cycle = Cycle{
-		Amount:      a.MonthlyAmount,
+		Amount:      a.MonthlyAmount(),
 		EffectiveAt: addMonths(anchor, months),
 		ExpiresAt:   addMonths(anchor, months+1),
 		Estimated:   true,
 	}
 
 	return
+}
+
+// MonthlyAmount 返回订阅每次续费发放的赠金整额，没有校准数据时为 0。
+// 首笔赠金按账期剩余时间折算，因此把最后一个校准周期里的每笔赠金按它占整月的比例还原，合计后取整到 10 美元
+func (a Account) MonthlyAmount() float64 {
+	cycles := a.knownCycles()
+	if len(cycles) == 0 {
+		return 0
+	}
+
+	last := cycles[len(cycles)-1]
+	month := last.ExpiresAt.Sub(addMonths(last.ExpiresAt, -1))
+	total := 0.0
+
+	for _, grant := range a.Grants {
+		if !grant.ExpiresAt.Equal(last.ExpiresAt) {
+			continue
+		}
+
+		share := min(float64(grant.ExpiresAt.Sub(grant.EffectiveAt))/float64(month), 1)
+		if share > 0 {
+			total += grant.Amount / share
+		}
+	}
+
+	rounded := math.Round(total/10) * 10
+	if rounded <= 0 {
+		return last.Amount
+	}
+
+	return rounded
 }
 
 // knownCycles 把校准数据里的赠金按过期时刻合并成周期，并按时间先后排列

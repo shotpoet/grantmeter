@@ -26,7 +26,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { PasswordInput } from '@/components/password-input'
+import { SecretInput } from '@/components/secret-input'
 import { CalibrationInput } from './calibration-input'
 
 const ADMIN_KEYS_URL =
@@ -50,9 +50,6 @@ export function AccountFormDialog({
 
   const formSchema = z.object({
     name: z.string().trim().min(1, t('add.nameRequired')),
-    monthly_amount: z
-      .string()
-      .refine((value) => Number(value) > 0, t('add.monthlyInvalid')),
     admin_key: editing ? z.string() : z.string().min(1, t('add.keyRequired')),
     response: z.string(),
   })
@@ -61,7 +58,6 @@ export function AccountFormDialog({
     resolver: zodResolver(formSchema),
     values: {
       name: account?.name ?? '',
-      monthly_amount: account ? String(account.monthly_amount) : '',
       admin_key: '',
       response: '',
     },
@@ -71,7 +67,6 @@ export function AccountFormDialog({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
       const body = {
         name: values.name,
-        monthly_amount: Number(values.monthly_amount),
         admin_key: values.admin_key.trim(),
       }
       return editing
@@ -125,26 +120,6 @@ export function AccountFormDialog({
             />
             <FormField
               control={form.control}
-              name='monthly_amount'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('add.monthly')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type='number'
-                      min='0'
-                      step='any'
-                      placeholder='200'
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormDescription>{t('add.monthlyHint')}</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
               name='admin_key'
               render={({ field }) => (
                 <FormItem>
@@ -152,11 +127,7 @@ export function AccountFormDialog({
                     {editing ? t('edit.key') : t('add.key')}
                   </FormLabel>
                   <FormControl>
-                    <PasswordInput
-                      placeholder='sk-admin-...'
-                      autoComplete='off'
-                      {...field}
-                    />
+                    <SecretInput placeholder='sk-admin-...' {...field} />
                   </FormControl>
                   <FormDescription>
                     {editing ? t('edit.keyHint') : t('add.keyHint')}{' '}
