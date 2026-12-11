@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/hex"
 	"log"
 	"net/http"
@@ -14,8 +15,11 @@ import (
 	"github.com/shotpoet/grantmeter"
 )
 
-// apiKeyPrefix 是 Admin API Key 的前缀
-const apiKeyPrefix = "gmak_"
+// apiKeyPrefix 是 Admin API Key 的前缀，apiKeyBytes 是前缀之后随机部分的字节数
+const (
+	apiKeyPrefix = "grantmeter-admin-"
+	apiKeyBytes  = 32
+)
 
 // apiKey 是配置文件里保存的 Admin API Key，只存摘要
 type apiKey struct {
@@ -43,7 +47,10 @@ type balanceSummary struct {
 
 // newAPIKey 生成随机的 Admin API Key
 func newAPIKey(now time.Time) (key string, record *apiKey) {
-	key = apiKeyPrefix + strings.ToLower(rand.Text())
+	random := make([]byte, apiKeyBytes)
+	_, _ = rand.Read(random)
+
+	key = apiKeyPrefix + base64.RawURLEncoding.EncodeToString(random)
 	record = &apiKey{
 		Hash:      hashAPIKey(key),
 		Hint:      key[len(key)-4:],

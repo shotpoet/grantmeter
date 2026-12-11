@@ -92,11 +92,11 @@ curl -H 'Grantmeter-Account: gm_abcdefghij234567klmn' http://grantmeter:2920/v1/
 
 后台端口上的接口，返回全部账户的余额与合计，用 Admin API Key 认证。Docker Compose 内部的服务直接访问 `grantmeter:2921`，外部经反向代理访问。
 
-Admin API Key 在后台的「设置」里生成，以 `gmak_` 开头，只在生成时显示一次，服务器只保存它的摘要。同一时间只有一个有效密钥，重新生成或吊销后原密钥立即失效。它只能调用本接口，与账户的 OpenAI Admin Key 无关。
+Admin API Key 在后台的「设置」里生成，以 `grantmeter-admin-` 开头，只在生成时显示一次，服务器只保存它的摘要。同一时间只有一个有效密钥，重新生成或吊销后原密钥立即失效。它只能调用本接口，与账户的 OpenAI Admin Key 无关。
 
 ```text
 GET /api/balances
-Authorization: Bearer gmak_...
+Authorization: Bearer grantmeter-admin-...
 ```
 
 路径相对于 `GRANTMETER_ADMIN_BASE`，下例中它是 `/grantmeter`。
@@ -104,13 +104,13 @@ Authorization: Bearer gmak_...
 Docker Compose 内部：
 
 ```bash
-curl -H 'Authorization: Bearer gmak_...' http://grantmeter:2921/grantmeter/api/balances
+curl -H 'Authorization: Bearer grantmeter-admin-...' http://grantmeter:2921/grantmeter/api/balances
 ```
 
 经反向代理：
 
 ```bash
-curl -H 'Authorization: Bearer gmak_...' https://example.com/grantmeter/api/balances
+curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantmeter/api/balances
 ```
 
 ```json
