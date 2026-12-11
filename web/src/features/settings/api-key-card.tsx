@@ -18,6 +18,11 @@ import { Label } from '@/components/ui/label'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { CopyButton } from '@/features/accounts/components/copy-button'
 
+// Docker Compose 网络里后台的访问地址
+const INTERNAL_ORIGIN = 'http://grantmeter:2921'
+const NETWORKS = ['internal', 'external'] as const
+
+type Network = (typeof NETWORKS)[number]
 type Confirmation = 'regenerate' | 'revoke' | null
 
 /** 生成与吊销读取全部账户余额的 Admin API Key，完整密钥只在生成后显示一次 */
@@ -25,9 +30,12 @@ export function APIKeyCard() {
   const { t, language } = useI18n()
   const queryClient = useQueryClient()
   const [created, setCreated] = useState<string>()
-  const [address, setAddress] = useState(
-    () => `${window.location.origin}${basePath}`
-  )
+  const [network, setNetwork] = useState<Network>('internal')
+  const [addresses, setAddresses] = useState<Record<Network, string>>(() => ({
+    internal: `${INTERNAL_ORIGIN}${basePath}`,
+    external: `${window.location.origin}${basePath}`,
+  }))
+  const address = addresses[network]
   const [confirmation, setConfirmation] = useState<Confirmation>(null)
 
   const current = useQuery({
@@ -95,12 +103,31 @@ export function APIKeyCard() {
         )}
 
         <div className='grid gap-2'>
-          <Label htmlFor='balances-address'>{t('apiKey.address')}</Label>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <Label htmlFor='balances-address'>{t('apiKey.address')}</Label>
+            <div className='flex gap-1 rounded-lg bg-muted p-1'>
+              {NETWORKS.map((item) => (
+                <Button
+                  key={item}
+                  type='button'
+                  size='sm'
+                  variant={item === network ? 'outline' : 'ghost'}
+                  className='h-7'
+                  aria-pressed={item === network}
+                  onClick={() => setNetwork(item)}
+                >
+                  {t(`apiKey.${item}`)}
+                </Button>
+              ))}
+            </div>
+          </div>
           <Input
             id='balances-address'
             value={address}
             spellCheck={false}
-            onChange={(event) => setAddress(event.target.value)}
+            onChange={(event) =>
+              setAddresses({ ...addresses, [network]: event.target.value })
+            }
           />
         </div>
 

@@ -157,6 +157,8 @@ const en = {
   'apiKey.revoked': 'Key revoked',
   'apiKey.address': 'grantmeter address as the caller reaches it',
   'apiKey.url': 'Request URL (GET)',
+  'apiKey.internal': 'Docker Compose',
+  'apiKey.external': 'Public',
   'apiKey.example': 'Example request',
 
   'error.notFoundTitle': 'Page not found',
@@ -317,6 +319,8 @@ const zh: Record<MessageKey, string> = {
   'apiKey.revoked': '已吊销',
   'apiKey.address': '调用方访问 grantmeter 的地址',
   'apiKey.url': '请求地址（GET）',
+  'apiKey.internal': '内网',
+  'apiKey.external': '外网',
   'apiKey.example': '请求示例',
 
   'error.notFoundTitle': '页面不存在',
