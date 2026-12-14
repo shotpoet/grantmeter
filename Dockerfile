@@ -32,11 +32,12 @@ ARG TARGETARCH
 RUN --mount=type=cache,id=go-build,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
     -ldflags "-s -w -X github.com/shotpoet/grantmeter/internal/cli.Version=${VERSION}" \
-    -o /out/grantmeter ./cmd/grantmeter
+    -o /out/${TARGETARCH}/grantmeter ./cmd/grantmeter
 
 FROM gcr.io/distroless/static-debian13:nonroot
 
-COPY --from=build /out/grantmeter /grantmeter
+ARG TARGETARCH
+COPY --from=build /out/${TARGETARCH}/grantmeter /grantmeter
 
 # 账户配置文件放在挂载进来的 /data，目录须属于容器用户 65532
 ENV GRANTMETER_CONFIG=/data/accounts.json

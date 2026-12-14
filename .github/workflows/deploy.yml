@@ -39,6 +39,38 @@ jobs:
         id: version
         run: echo "version=$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: web/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Set up Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.mod
+
+      - name: Build the web console
+        run: make web
+
+      - name: Build Linux binaries
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CGO_ENABLED: '0'
+        run: |
+          for arch in amd64 arm64; do
+            GOARCH="$arch" go build -trimpath -buildvcs=false \
+              -ldflags "-s -w -X github.com/shotpoet/grantmeter/internal/cli.Version=$VERSION" \
+              -o "bin/out/$arch/grantmeter" ./cmd/grantmeter
+          done
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
 
@@ -58,14 +90,14 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
             type=raw,value=${{ steps.version.outputs.version }}
 
-      # Go 在构建机的平台上交叉编译，amd64 与 arm64 都不经过模拟器
+      # 用两种架构的二进制替代 `Dockerfile` 中的 `build` 阶段
       - name: Build and push image
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
+          build-contexts: build=./bin
           platforms: linux/amd64,linux/arm64
           push: true
-          build-args: VERSION=${{ steps.version.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
