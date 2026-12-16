@@ -3,14 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <base href="/" />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#fff" />
-    <title>grantmeter</title>
+    <meta name="theme-color" content="#FAFAF9" />
+    <link rel="icon" href="favicon.ico" sizes="32x32" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <title>ShotPoet Grantmeter</title>
+    <script>
+      // 首次绘制前应用已保存的主题与语言：主题未保存或选择跟随系统时不设置 `data-theme`，语言未保存时取浏览器语言
+      let language
+      try {
+        const theme = localStorage.getItem('sp-theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+        language = localStorage.getItem('grantmeter-language')
+      } catch {}
+      const preference = document.documentElement.dataset.theme
+      document.documentElement.classList.toggle('dark', preference === 'dark' || (!preference && matchMedia('(prefers-color-scheme: dark)').matches))
+      if (language !== 'en' && language !== 'zh') language = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+      document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en'
+    </script>
   </head>
-  <body class="group/body">
-    <div id="root"></div>
+  <body>
+    <div id="root"><div class="admin-startup" role="status">Loading Grantmeter</div></div>
+    <script>
+      if (language === 'zh') document.querySelector('.admin-startup').textContent = '正在加载 Grantmeter'
+    </script>
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

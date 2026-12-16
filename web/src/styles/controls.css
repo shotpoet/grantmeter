@@ -1,0 +1,1104 @@
+@layer components {
+  /* 圆角矩形统一使用曲率连续的平滑圆角；正圆与胶囊形状保持原样 */
+  :is(.ant-btn:not(.ant-btn-circle, .ant-btn-round), .button, .admin-action-link,
+    .ant-input-outlined, .ant-input-affix-wrapper, .ant-input-number, .ant-select-outlined, .ant-select-selector, .ant-picker,
+    .ant-card, .ant-modal-container, .ant-modal-confirm-container, .ant-drawer-section,
+    .ant-select-dropdown, .ant-dropdown-menu, .ant-picker-panel-container, .ant-popover-container, .ant-tooltip-container,
+    .ant-message-notice-content, .ant-notification-notice, .ant-tabs-dropdown-menu,
+    .ant-segmented, .ant-segmented-item, .ant-segmented-thumb, .ant-radio-group, .ant-radio-button-wrapper,
+    .ant-tag, .ant-badge-status, .ant-alert, .ant-empty-image, .ant-select-item, .ant-dropdown-menu-item,
+    .ant-pagination-item, .ant-pagination-item-link, .ant-upload-drag, .ant-image, .ant-picker-cell-inner,
+    .admin-nav-item, .admin-group-toggle, .admin-account, .admin-search-dialog, .admin-dashboard-metrics, .admin-overview-panel,
+    .admin-login-box, .admin-login-box .admin-logo, .admin-model-icon, .admin-metric-heading svg, .admin-tab-count,
+    .admin-acceptance, .admin-control-panel, .admin-summary-panel, .admin-page-search kbd, .admin-command-keys kbd, .chip) {
+    corner-shape: var(--corner-shape);
+  }
+
+  /* 行内操作、链接按钮与图标按钮 */
+  .lucide {
+    flex-shrink: 0;
+    stroke-width: 1.8;
+    vertical-align: middle;
+  }
+
+  :is(.ant-btn-icon, .ant-menu-item-icon, .ant-select-suffix, .ant-picker-suffix, .ant-picker-separator, .ant-select-item-option-state, .ant-input-prefix, .ant-dropdown-menu-item-icon) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ant-result .ant-result-icon > .lucide {
+    display: inline-flex;
+    width: 56px;
+    height: 56px;
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--surface-secondary);
+    color: var(--text-secondary);
+  }
+  .ant-result .ant-result-title { font-size: 17px; font-weight: 500; }
+
+  .ant-image, .ant-image .ant-image-cover { border-radius: var(--control-radius); }
+  .ant-image { overflow: clip; background: var(--surface-secondary); }
+  .ant-image-cover, .admin-play-video svg { background: var(--media-scrim); }
+  .admin-play-video svg { transition: scale var(--duration-standard) var(--ease-standard); }
+  .admin-play-video:hover svg { scale: 1.08; }
+  .admin-play-video:active svg { scale: 0.98; }
+  .ant-image-preview :is(.ant-image-preview-close, .ant-image-preview-switch-left, .ant-image-preview-switch-right, .ant-image-preview-progress) {
+    color: #fff;
+    background: var(--media-scrim);
+  }
+  .ant-image-preview .ant-image-preview-progress {
+    padding: 2px 10px;
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ant-image-preview .ant-image-preview-img[src*="media-unavailable"],
+  .ant-image-preview .ant-image-preview-img[src^="data:image/svg+xml"] {
+    background: var(--overlay);
+    border-radius: var(--panel-radius);
+  }
+  .ant-image-preview .ant-image-preview-actions {
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+    background: var(--overlay);
+    box-shadow: var(--floating-shadow);
+  }
+  .ant-image-preview-actions .ant-image-preview-actions-action {
+    color: var(--foreground);
+    border-radius: var(--control-radius);
+    transition: color 120ms, background-color 120ms;
+  }
+  .ant-image-preview-actions .ant-image-preview-actions-action:not(.ant-image-preview-actions-action-disabled):hover {
+    color: var(--foreground);
+    background: var(--hover);
+  }
+  .ant-image-preview-actions .ant-image-preview-actions-action-disabled { color: var(--ant-color-text-disabled); }
+
+  .admin-filter-fields .ant-input-suffix:has(> .ant-input-clear-icon-hidden:only-child) { display: none; }
+  .admin-filter-more[data-active][aria-expanded='false']::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+
+  /* 按钮：不描边，轮廓靠表面明暗渐变与模糊接触阴影；悬停提亮、按压压暗用叠加层的透明度过渡 */
+  .button { --cursor-interactive: pointer; }
+  .ant-btn, .button, .admin-action-link {
+    --btn-shadow: 0 0 #0000;
+    position: relative;
+    isolation: isolate;
+    border: 0;
+    box-shadow: var(--btn-shadow);
+    transition: color 240ms var(--ease-standard), background-color 240ms var(--ease-standard),
+      box-shadow 300ms var(--ease-standard), transform 440ms var(--ease-release);
+  }
+  :is(.ant-btn, .button, .admin-action-link)::before,
+  :is(.ant-btn, .button, .admin-action-link):not(.admin-filter-more)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    corner-shape: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 280ms var(--ease-standard);
+  }
+  .ant-btn.ant-float-btn { position: fixed; }
+  .button { border-radius: var(--control-radius); }
+  .button--sm { height: 30px; border-radius: var(--control-radius-sm); }
+  .button--lg { height: 42px; border-radius: var(--control-radius-lg); font-size: 14px; }
+  .ant-btn-lg:not(.ant-btn-circle, .ant-btn-round) { border-radius: var(--control-radius-lg); }
+
+  @media (hover: hover) {
+    :is(.ant-btn, .button, .admin-action-link):is(:hover, [data-hovered=true]):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true]) {
+      transition-duration: 160ms, 160ms, 220ms, 440ms;
+    }
+    :is(.ant-btn, .button, .admin-action-link):is(:hover, [data-hovered=true]):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true])::before {
+      opacity: 1;
+      transition-duration: 180ms;
+    }
+  }
+  :is(.ant-btn, .button, .admin-action-link):is(:active, [data-pressed=true]:not([aria-expanded=true])):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true]) {
+    transition: color 90ms ease-out, background-color 90ms ease-out, box-shadow 120ms ease-out, transform 120ms ease-out;
+  }
+  :is(.ant-btn, .button, .admin-action-link):is(:active, [data-pressed=true]:not([aria-expanded=true])):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true])::before {
+    opacity: 0;
+    transition-duration: 90ms;
+  }
+  :is(.ant-btn, .button, .admin-action-link):is(:active, [data-pressed=true]:not([aria-expanded=true])):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true])::after {
+    opacity: 1;
+    transition-duration: 70ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.ant-btn, .button, .admin-action-link):is(:active, [data-pressed=true]:not([aria-expanded=true])):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true], .cursor-grab, .admin-page-search) {
+      transform: scale(0.97);
+    }
+    :is(.ant-btn-lg, .button--lg):is(:active, [data-pressed=true]:not([aria-expanded=true])):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true]) {
+      transform: scale(0.98);
+    }
+  }
+  :is(.ant-btn:disabled, .ant-btn-disabled, .button:disabled, .button[aria-disabled=true]) {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .button.admin-page-search {
+    flex: none;
+    width: clamp(190px, 18vw, 260px);
+    height: 34px;
+    gap: 9px;
+    padding-inline: 11px 6px;
+    border: 1px solid var(--input);
+    border-radius: var(--control-radius);
+    background: var(--field-background);
+    color: var(--text-tertiary);
+    box-shadow: var(--field-shadow);
+    font-size: 14px;
+    font-weight: 400;
+    transform: none;
+    transition: border-color 150ms var(--ease-standard), color 150ms var(--ease-standard);
+  }
+  .button.admin-page-search::before, .button.admin-page-search::after { display: none; }
+  .button.admin-page-search:is(:hover, [data-hovered=true], :active, [data-pressed=true]) {
+    border-color: var(--border-strong);
+    background: var(--field-background);
+    color: var(--text-secondary);
+    transform: none;
+  }
+  @media (max-width: 767px) {
+    .button.admin-page-search { width: 34px; min-width: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  }
+
+  /* 主按钮：赤陶色扁平表面，只留贴底的浅投影 */
+  :is(.ant-btn-variant-solid:not(.ant-btn-dangerous), .button--primary) {
+    color: var(--action-foreground);
+    background: var(--action);
+    --btn-shadow: var(--action-shadow);
+  }
+  :is(.ant-btn-variant-solid:not(.ant-btn-dangerous), .button--primary)::before { background: var(--action-hover); }
+  :is(.ant-btn-variant-solid:not(.ant-btn-dangerous), .button--primary)::after { background: var(--action-press); }
+  @media (hover: hover) {
+    :is(.ant-btn-variant-solid:not(.ant-btn-dangerous), .button--primary):is(:hover, [data-hovered=true]):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true]) {
+      color: var(--action-foreground);
+      background: var(--action);
+      --btn-shadow: var(--action-hover-shadow);
+    }
+  }
+  :is(.ant-btn-variant-solid:not(.ant-btn-dangerous), .button--primary):is(:active, [data-pressed=true]:not([aria-expanded=true])):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true]) {
+    color: var(--action-foreground);
+    background: var(--action);
+    --btn-shadow: 0 0 #0000;
+  }
+  :is(.ant-btn-variant-solid:not(.ant-btn-dangerous), .button--primary):is(:disabled, .ant-btn-disabled, [aria-disabled=true]) {
+    color: var(--text-placeholder);
+    background: var(--pressed);
+    opacity: 1;
+    --btn-shadow: 0 0 #0000;
+  }
+
+  /* 次要按钮：白色扁平表面与模糊接触阴影 */
+  :is(.ant-btn-variant-outlined:not(.ant-btn-dangerous), .ant-btn-variant-dashed, .ant-btn-variant-filled:not(.ant-btn-dangerous), .button--secondary, .button--tertiary, .button--outline, .admin-action-link) {
+    color: var(--foreground);
+    background: var(--btn2-surface);
+    --btn-shadow: 0 0 0 .5px var(--btn2-ring), 0 1px 2px rgb(var(--shadow-rgb) / .06);
+  }
+  :is(.ant-btn-variant-outlined, .ant-btn-variant-dashed, .ant-btn-variant-filled, .button--secondary, .button--tertiary, .button--outline, .admin-action-link)::before { background: var(--btn2-hover); }
+  :is(.ant-btn-variant-outlined, .ant-btn-variant-dashed, .ant-btn-variant-filled, .button--secondary, .button--tertiary, .button--outline, .admin-action-link)::after { background: var(--btn2-press); }
+  @media (hover: hover) {
+    :is(.ant-btn-variant-outlined, .ant-btn-variant-dashed, .ant-btn-variant-filled, .button--secondary, .button--tertiary, .button--outline, .admin-action-link):is(:hover, [data-hovered=true]):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true]) {
+      color: var(--foreground);
+      background: var(--btn2-surface);
+      --btn-shadow: 0 0 0 .5px var(--btn2-ring), 0 1px 3px rgb(var(--shadow-rgb) / .09);
+    }
+  }
+  :is(.ant-btn-variant-outlined, .ant-btn-variant-dashed, .ant-btn-variant-filled, .button--secondary, .button--tertiary, .button--outline, .admin-action-link):is(:active, [data-pressed=true]:not([aria-expanded=true])):not(:disabled, .ant-btn-disabled, .ant-btn-loading, [aria-disabled=true]) {
+    background: var(--btn2-surface);
+    --btn-shadow: 0 0 0 .5px var(--btn2-ring);
+  }
+  :is(.ant-btn-variant-outlined, .ant-btn-variant-dashed, .ant-btn-variant-filled, .button--secondary, .button--tertiary, .button--outline):is(:disabled, .ant-btn-disabled, [aria-disabled=true]) {
+    color: var(--foreground);
+    background: var(--btn2-surface);
+    --btn-shadow: 0 0 0 .5px var(--btn2-ring);
+  }
+
+  /* 可多选的按钮：选中为墨色实底，与复选框一致 */
+  .ant-btn[aria-pressed=true] {
+    --foreground: var(--primary-foreground);
+    --btn2-surface: var(--primary);
+    --btn2-ring: transparent;
+    --btn2-hover: var(--primary-hover);
+    --btn2-press: var(--action-press);
+  }
+
+  /* 幽灵按钮：文字按钮、链接按钮与图标按钮 */
+  :is(.ant-btn-variant-text, .ant-btn-variant-link, .button--ghost):not(.admin-page-search) { background: transparent; }
+  .ant-btn-variant-text:not(.ant-btn-dangerous), .button--ghost:not(.admin-page-search) { color: var(--text-secondary); }
+  .ant-btn-variant-link:not(.ant-btn-dangerous) { color: var(--foreground); }
+  :is(.ant-btn-variant-text, .ant-btn-variant-link, .button--ghost)::before { background: var(--hover); }
+  :is(.ant-btn-variant-text, .ant-btn-variant-link, .button--ghost)::after { background: var(--pressed); }
+  @media (hover: hover) {
+    :is(.ant-btn-variant-text, .ant-btn-variant-link, .button--ghost):not(.ant-btn-dangerous, .admin-page-search):is(:hover, [data-hovered=true]):not(:disabled, .ant-btn-disabled, [aria-disabled=true]) {
+      color: var(--foreground);
+      background: transparent;
+    }
+  }
+  :is(.ant-btn-variant-text, .ant-btn-variant-link, .button--ghost):not(.ant-btn-dangerous, .admin-page-search):is(:active, [data-pressed=true]):not(:disabled, .ant-btn-disabled, [aria-disabled=true]) {
+    color: var(--foreground);
+    background: transparent;
+  }
+  :is(.ant-btn-variant-text, .ant-btn-variant-link, .button--ghost):is([aria-expanded=true], .ant-dropdown-open):not(.admin-nav-toggle, .ant-btn-dangerous) {
+    color: var(--foreground);
+  }
+  :is(.ant-btn-variant-text, .ant-btn-variant-link, .button--ghost):is([aria-expanded=true], .ant-dropdown-open):not(.admin-nav-toggle)::before { opacity: 1; }
+
+  /* 危险操作：列表中用危险幽灵按钮，二次确认用危险实心按钮 */
+  .ant-btn-dangerous:is(.ant-btn-variant-text, .ant-btn-variant-link), .button--danger-soft {
+    color: var(--destructive-text);
+    background: transparent;
+  }
+  .ant-btn-dangerous:is(.ant-btn-variant-text, .ant-btn-variant-link)::before,
+  .ant-btn-dangerous:is(.ant-btn-variant-text, .ant-btn-variant-link)::after,
+  .button--danger-soft::before,
+  .button--danger-soft::after { background: var(--danger-soft); }
+  .ant-btn-dangerous:is(.ant-btn-variant-text, .ant-btn-variant-link):is(:hover, :active),
+  .button--danger-soft:is(:hover, :active, [data-hovered=true], [data-pressed=true]) {
+    color: var(--destructive-text);
+    background: transparent;
+  }
+  .ant-btn-dangerous.ant-btn-variant-outlined {
+    color: var(--destructive-text);
+    background: var(--btn2-surface);
+    --btn-shadow: 0 0 0 .5px var(--btn2-ring), 0 1px 2px rgb(var(--shadow-rgb) / .06);
+  }
+  .ant-btn-dangerous.ant-btn-variant-outlined:is(:hover, :active) { color: var(--destructive-text); }
+  .ant-btn-dangerous.ant-btn-variant-outlined::before,
+  .ant-btn-dangerous.ant-btn-variant-outlined::after { background: var(--danger-soft); }
+  :is(.ant-btn-dangerous.ant-btn-variant-solid, .button--danger) {
+    color: #fff;
+    background: var(--danger);
+    --btn-shadow: 0 1px 2px color-mix(in srgb, var(--danger) 30%, transparent), 0 2px 6px -3px color-mix(in srgb, var(--danger) 36%, transparent);
+  }
+  :is(.ant-btn-dangerous.ant-btn-variant-solid, .button--danger):is(:hover, :active, [data-hovered=true], [data-pressed=true]) { color: #fff; background: var(--danger); }
+  :is(.ant-btn-dangerous.ant-btn-variant-solid, .button--danger)::before { background: rgb(255 255 255 / .08); }
+  :is(.ant-btn-dangerous.ant-btn-variant-solid, .button--danger)::after { background: rgb(0 0 0 / .12); }
+
+  .ant-btn-loading { pointer-events: none; }
+  .ant-btn-loading > .admin-loading-only {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 1em;
+    height: 1em;
+  }
+  .ant-btn-loading:has(> .admin-loading-only) > :not(.admin-loading-only) { opacity: 0; }
+  .ant-btn:not(.ant-btn-icon-only, .ant-btn-sm) > .ant-btn-icon:has(.lucide):not(.admin-loading-only) { width: 16px; }
+  .ant-btn-icon-only:has(.lucide) { display: inline-grid; place-items: center; }
+  .admin-user-avatar .avatar__fallback { background: transparent; color: inherit; }
+  .admin-user-avatar { display: flex; width: 30px; height: 30px; }
+  .admin-users-table .ant-table-cell:first-child { color: var(--text-secondary); }
+  .admin-row-actions .ant-btn-text { color: var(--text-secondary); }
+  .ant-table-cell .ant-btn-variant-link, .ant-table-cell .ant-btn-variant-text { font-weight: 400; }
+  .admin-account-total { font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-inline-start: 10px; letter-spacing: normal; }
+  .admin-model-icon {
+    display: grid;
+    place-items: center;
+    border-radius: var(--control-radius);
+    flex: none;
+    width: 34px;
+    height: 34px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  /* 调整积分：当前余额与调整后余额并排，调整后按增加、扣减着色 */
+  .admin-credit-preview {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-block: 4px 20px;
+    padding: 14px 16px;
+    border-radius: var(--control-radius-lg);
+    corner-shape: var(--corner-shape);
+    background: color-mix(in oklab, var(--overlay), var(--foreground) 5%);
+  }
+  .admin-credit-preview > div { display: grid; flex: 1; min-width: 0; gap: 2px; }
+  .admin-credit-preview > svg { flex: none; color: var(--text-placeholder); }
+  .admin-credit-preview span { color: var(--text-tertiary); font-size: 12px; }
+  .admin-credit-preview strong {
+    overflow: hidden;
+    color: var(--heading);
+    font-size: 20px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.016em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 160ms var(--ease-standard);
+  }
+  .admin-credit-preview strong[data-tone='idle'] { color: var(--text-placeholder); }
+  .admin-credit-preview strong[data-tone='up'] { color: var(--success-text); }
+  .admin-credit-preview strong[data-tone='danger'] { color: var(--destructive-text); }
+  .admin-credit-adjust .ant-segmented { flex: none; }
+
+  /* 模型列表的价格格：通道名在块首，质量档位为行、生成方式为列，数值右对齐 */
+  .admin-price-blocks { display: grid; gap: 10px; }
+  .admin-price-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; }
+  .admin-price-grid { display: grid; align-items: baseline; gap: 2px 10px; }
+  .admin-price-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .admin-price-blocks .admin-price-name { margin-bottom: 3px; }
+  .admin-price-head { color: var(--text-tertiary); font-size: 12px; text-align: end; white-space: nowrap; }
+  .admin-price-tier { min-width: 0; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+  .admin-price-value { color: var(--heading); font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+  .admin-price-value[data-tone='muted'] { color: var(--text-placeholder); }
+  .admin-price-value[data-tone='warning'] { color: var(--warning-text); }
+  .admin-price-value[data-tone='danger'] { color: var(--destructive-text); }
+  .admin-tab-count {
+    display: inline-block;
+    margin-inline-start: 7px;
+    padding-inline: 6px;
+    line-height: 19px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    background: var(--surface-secondary);
+  }
+  [aria-selected=true] .admin-tab-count { color: var(--foreground); background: var(--hover); box-shadow: none; }
+  .admin-content .ant-table-wrapper .ant-table-sticky-holder {
+    top: calc(var(--header-height) + var(--toolbar-height, 0px)) !important;
+  }
+
+  .ant-tag.admin-default-tag { background: var(--brand-soft); color: var(--brand-text); }
+  .ant-tag.admin-default-tag::before { display: none; }
+  .ant-table-cell:has(> .admin-row-actions, > .admin-row-more) { padding-inline: 8px; }
+  .admin-row-more.ant-btn.ant-btn-icon-only {
+    width: 28px;
+    height: 28px;
+    color: var(--text-secondary);
+    border-radius: var(--control-radius);
+  }
+  .admin-row-more.ant-btn:is(:hover, :focus-visible, .ant-dropdown-open) { color: var(--foreground); }
+  .admin-row-menu .ant-dropdown-menu-item-group-title {
+    margin-bottom: 4px;
+    padding: 6px 10px 9px;
+    border-bottom: 1px solid var(--border);
+  }
+  .admin-row-menu-label {
+    display: block;
+    max-width: min(236px, calc(100vw - 72px));
+    color: var(--text-secondary);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .admin-row-menu .ant-dropdown-menu {
+    min-width: 152px;
+    max-height: min(52dvh, 400px);
+    overflow-y: auto;
+  }
+  .admin-row-menu .ant-dropdown-menu-item-group-list { margin: 0; }
+  .ant-tabs-tab-icon { display: inline-flex; vertical-align: middle; }
+  @media (max-width: 1199px) {
+    .admin-models-table .ant-table-cell-fix-start { position: relative; inset-inline: auto !important; }
+    .admin-models-table .ant-table-cell-fix-start::after { display: none; }
+  }
+  .ant-table-wrapper .ant-table-tbody > tr:not(.ant-table-measure-row) > td { height: 48px; }
+  .ant-table-measure-row { visibility: hidden; }
+  .ant-table-wrapper :is(.ant-table-body, .ant-table-content):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+    scroll-margin-top: calc(var(--header-height) + var(--toolbar-height, 0px) + 52px);
+  }
+  .admin-content .ant-table-tbody :focus-visible {
+    scroll-margin-block: calc(var(--header-height) + var(--toolbar-height, 0px) + 60px) 12px;
+  }
+  @media (min-width: 768px) {
+    .ant-table-tbody:has(.ant-table-cell-fix-end) > tr > td:not(.ant-table-cell-fix-end) :focus-visible {
+      scroll-margin-inline-end: 116px;
+    }
+  }
+  @media (min-width: 1200px) {
+    .admin-models-table td:not(.ant-table-cell-fix-start) :focus-visible { scroll-margin-inline-start: 224px; }
+  }
+  .ant-table-wrapper .ant-table-tbody > tr.ant-table-row > td { padding-block: 5px; }
+  .ant-table-wrapper .ant-table-cell { transition: background-color 120ms var(--ease-standard); }
+  .ant-table-wrapper .ant-table-cell-fix::after {
+    width: 9px;
+    opacity: 0;
+    box-shadow: none;
+    pointer-events: none;
+    transition: opacity var(--duration-fast);
+  }
+  .ant-table-wrapper :is(.ant-table-cell-fix-start-shadow-show, .ant-table-cell-fix-end-shadow-show)::after {
+    opacity: 1;
+    background: linear-gradient(var(--shadow-direction, to right), rgb(var(--shadow-rgb) / .06), transparent);
+  }
+  .ant-table-wrapper .ant-table-cell-fix-end-shadow-show { --shadow-direction: to left; }
+  .admin-models-table .ant-table-cell:has(.cursor-grab) { padding-inline: 6px; }
+  .admin-content .ant-table-wrapper { scroll-margin-top: calc(var(--header-height) + 12px); }
+
+  .ant-btn-icon:has(.lucide) {
+    line-height: 1;
+  }
+
+  .ant-btn-sm .ant-btn-icon .lucide {
+    width: 15px;
+    height: 15px;
+  }
+
+  .ant-input-lg,
+  .ant-input-affix-wrapper-lg,
+  .ant-select-lg,
+  .ant-picker-large,
+  .ant-input-number-lg {
+    border-radius: var(--control-radius-lg);
+  }
+
+  /* 内层输入框贴着外框且按自身圆角裁切内容，保持直角 */
+  .ant-input-affix-wrapper > .ant-input {
+    border-radius: 0;
+  }
+
+  .ant-table-cell a:not(.ant-btn) {
+    color: var(--heading);
+  }
+
+  .ant-table-cell a:not(.ant-btn):hover,
+  .admin-overview a:not([class]):hover {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 3px;
+  }
+
+  .admin-page-search[aria-expanded='true'] {
+    color: var(--foreground);
+    border-color: var(--border-strong);
+  }
+
+  /* 输入框、数字步进、选择框与日期 */
+  :is(.ant-input-outlined, .ant-input-number-outlined, .ant-select-outlined, .ant-picker-outlined):not(
+    :disabled, [class*='-disabled'], [class*='-status-error'], [class*='-status-warning'], [class*='-focused'], :focus, :focus-within
+  ) {
+    background: var(--field-background);
+    box-shadow: var(--field-shadow);
+  }
+
+  :is(.ant-input-outlined, .ant-input-number-outlined, .ant-select-outlined, .ant-picker-outlined):is(
+    :focus, :focus-within, .ant-input-affix-wrapper-focused, .ant-input-number-focused, .ant-select-focused, .ant-picker-focused
+  ):not([class*='-status-error'], [class*='-status-warning'], [class*='-disabled']) {
+    border-color: var(--focus-border);
+    box-shadow: var(--field-shadow), var(--focus-shadow);
+  }
+
+  :is(.ant-input-outlined, .ant-input-number-outlined, .ant-select-outlined, .ant-picker-outlined) {
+    transition: border-color 150ms var(--ease-standard), box-shadow 150ms var(--ease-standard), background-color 150ms var(--ease-standard);
+  }
+
+  .ant-input-prefix,
+  .ant-input-number-prefix,
+  .ant-input-number-suffix,
+  .ant-select-suffix,
+  .ant-picker-suffix,
+  .ant-picker-separator {
+    color: var(--text-tertiary);
+  }
+
+  .ant-input-prefix:has(.lucide) {
+    margin-inline-end: 8px;
+  }
+
+  .ant-input-number-input,
+  .ant-table-cell:is([style*='text-align: right'], [style*='text-align: center']),
+  .ant-pagination {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ant-input-number-actions,
+  .ant-input-number-action {
+    border-color: var(--border);
+  }
+
+  .ant-input-password-icon,
+  .ant-input-clear-icon,
+  .ant-select-clear,
+  .ant-picker-clear {
+    color: var(--text-tertiary);
+    cursor: pointer;
+  }
+
+  .ant-input-password-icon:hover,
+  .ant-input-clear-icon:hover,
+  .ant-select-clear:hover,
+  .ant-picker-clear:hover {
+    color: var(--foreground);
+  }
+
+  .ant-form-item-label > label,
+  .ant-form-item-label > label.ant-form-item-required {
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .ant-form-item-extra,
+  .ant-form-item-explain {
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .ant-form-item-extra:not(:empty) {
+    min-height: 0;
+    margin-top: 6px;
+    color: var(--muted-foreground);
+  }
+
+  .ant-form-item-explain-error,
+  .ant-typography-danger {
+    color: var(--destructive-text);
+  }
+
+  .ant-typography-warning {
+    color: var(--warning-text);
+  }
+
+  .ant-typography-success {
+    color: var(--success-text);
+  }
+
+  .ant-select-multiple .ant-select-selection-item,
+  .ant-select-multiple .ant-select-content-item {
+    border-radius: var(--ant-border-radius-sm);
+  }
+
+  .ant-select-item,
+  .ant-dropdown-menu-item,
+  .ant-dropdown-menu-submenu-title,
+  .ant-picker-presets li,
+  .ant-picker-cell-inner,
+  .ant-picker-time-panel-cell-inner {
+    border-radius: var(--ant-border-radius-sm);
+  }
+
+  .ant-select-item-option-state {
+    margin-inline-start: 6px;
+    color: var(--primary-text);
+  }
+
+  .ant-select-item-group,
+  .ant-dropdown-menu-item-group-title {
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  /* 选择控件与页签 */
+  /* 开关：关闭为暖灰轨道，开启为墨色渐变；滑块带回弹 */
+  .ant-switch {
+    background: var(--switch-off);
+    box-shadow: inset 0 0 0 1px rgb(var(--shadow-rgb) / .04), inset 0 1px 2px rgb(var(--shadow-rgb) / .08);
+    transition: background-color 180ms var(--ease-standard), box-shadow 180ms var(--ease-standard);
+  }
+  .ant-switch:not(.ant-switch-checked, .ant-switch-disabled):hover { background: var(--switch-off); }
+  .ant-switch.ant-switch-checked,
+  .ant-switch.ant-switch-checked:not(.ant-switch-disabled):hover {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--primary), white 10%), var(--primary));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--btn-highlight) * .6)), 0 1px 3px -1px var(--btn-glow);
+  }
+  .ant-switch .ant-switch-handle { transition: inset-inline-start 260ms var(--ease-spring); }
+  .ant-switch .ant-switch-handle::before {
+    background: #fff;
+    transition: inset-inline-start 260ms var(--ease-spring), inset-inline-end 260ms var(--ease-spring);
+  }
+  .ant-switch .ant-switch-inner > span { transition: margin 260ms var(--ease-spring); }
+
+  /* 复选框与单选：未选为暖灰细环，选中为墨色 */
+  .ant-checkbox .ant-checkbox-inner {
+    border-color: var(--border-strong);
+    box-shadow: inset 0 0 0 .5px var(--border-strong), 0 1px 1px rgb(var(--shadow-rgb) / .04);
+    transition: background-color 140ms var(--ease-standard), border-color 140ms var(--ease-standard), box-shadow 140ms var(--ease-standard);
+  }
+  .ant-checkbox-checked:not(.ant-checkbox-disabled) .ant-checkbox-inner,
+  .ant-checkbox-indeterminate:not(.ant-checkbox-disabled) .ant-checkbox-inner {
+    border-color: var(--primary);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--primary), white 10%), var(--primary));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--btn-highlight) * .6)), 0 1px 2px -1px var(--btn-glow);
+  }
+  .ant-checkbox-indeterminate:not(.ant-checkbox-disabled) .ant-checkbox-inner::after { background: var(--primary-foreground); }
+  .ant-checkbox-checked .ant-checkbox-inner::after { transition: all 220ms var(--ease-spring); }
+  .ant-picker-cell-selected.ant-picker-cell-in-view .ant-picker-cell-inner {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--primary), white 10%), var(--primary));
+    color: var(--primary-foreground);
+  }
+  .ant-radio .ant-radio-inner { border-color: var(--border-strong); }
+
+  .ant-radio-checked:not(.ant-radio-disabled) {
+    background: var(--card);
+    border-color: var(--primary);
+  }
+
+  .ant-radio-checked:not(.ant-radio-disabled)::after {
+    background: var(--primary);
+  }
+
+  .ant-radio-group:has(> .ant-radio-button-wrapper),
+  .ant-segmented {
+    max-width: 100%;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    color: var(--muted-foreground);
+    font-weight: 500;
+  }
+
+  .ant-radio-group:has(> .ant-radio-button-wrapper) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    padding: 4px;
+  }
+
+  .ant-radio-button-wrapper {
+    height: auto;
+    min-height: calc(var(--ant-control-height) - 8px);
+    padding-inline: 12px;
+    border: 0;
+    border-radius: var(--control-radius);
+    background: transparent;
+    line-height: calc(var(--ant-control-height) - 8px);
+    color: inherit;
+  }
+
+  .ant-radio-button-wrapper::before {
+    display: none;
+  }
+
+  .ant-radio-button-wrapper:hover {
+    color: var(--foreground);
+  }
+
+  .ant-radio-button-wrapper-checked,
+  .ant-segmented-thumb,
+  .ant-segmented-item-selected {
+    background: var(--choice-bg);
+    color: var(--foreground);
+    box-shadow: 0 0 0 .5px rgb(var(--shadow-rgb) / .12), 0 1px 2px rgb(var(--shadow-rgb) / .08);
+  }
+  .ant-segmented-item { transition: color 180ms var(--ease-standard); }
+  .ant-segmented-thumb[class*='-motion-'] { transition-duration: 260ms !important; transition-timing-function: var(--ease-spring) !important; }
+
+  .ant-radio-button-wrapper-disabled {
+    color: var(--ant-color-text-disabled);
+  }
+
+  .ant-segmented-item,
+  .ant-segmented-thumb {
+    border-radius: calc(var(--control-radius) - 2px);
+  }
+
+  .ant-segmented.ant-segmented-sm {
+    border-radius: var(--control-radius);
+  }
+
+  .ant-segmented-sm :is(.ant-segmented-item, .ant-segmented-thumb) {
+    border-radius: var(--ant-border-radius-sm);
+    font-size: 13px;
+  }
+
+  .ant-table-cell.ant-table-selection-column {
+    padding-inline: 6px;
+  }
+
+  .ant-tabs-tab-btn {
+    font-weight: 500;
+    text-shadow: none;
+  }
+
+  .ant-tabs-tab-active .ant-tabs-tab-btn {
+    text-shadow: none;
+  }
+
+  .ant-tabs-ink-bar {
+    border-radius: 2px;
+    transition-duration: 260ms !important;
+    transition-timing-function: var(--ease-spring) !important;
+  }
+
+  .ant-collapse-expand-icon .lucide {
+    color: var(--muted-foreground);
+  }
+
+  /* 表格、分页与详情 */
+  .ant-table-thead > tr > th {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  /* 抽屉与弹窗里的表头跟随浮层底色 */
+  :is(.ant-drawer, .ant-modal) .ant-table-thead > tr > th:not(.ant-table-column-sort:hover) {
+    background: var(--overlay);
+  }
+
+  .ant-table-pagination.ant-pagination {
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .ant-pagination :is(.ant-pagination-item, .ant-pagination-prev, .ant-pagination-next, .ant-pagination-jump-prev, .ant-pagination-jump-next) {
+    margin-inline-end: 0;
+    border-radius: var(--control-radius);
+  }
+
+  .ant-pagination-item:not(.ant-pagination-item-active) {
+    background-color: transparent;
+  }
+
+  .ant-pagination-item-active {
+    border-color: transparent;
+    background: var(--hover);
+  }
+
+  .ant-pagination-item-active a {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  .ant-pagination-total-text {
+    margin-inline-end: auto;
+  }
+
+  .ant-pagination-total-text,
+  .ant-pagination-options-quick-jumper {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  .ant-descriptions-item-label {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  .ant-descriptions-bordered .ant-descriptions-view {
+    border-radius: var(--radius);
+  }
+
+  .ant-statistic-content {
+    letter-spacing: -0.022em;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 同一状态在表格、详情、弹窗与页签中使用同一种标记 */
+  .ant-badge-status:has(.ant-badge-status-text),
+  .ant-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    min-height: 22px;
+    padding: 2px 8px;
+    border: none;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    vertical-align: middle;
+  }
+
+  .ant-badge-status:has(.ant-badge-status-text),
+  .ant-tag-default {
+    background: var(--surface-secondary);
+    color: var(--text-secondary);
+  }
+
+  :is(.ant-tag-success, .ant-tag-error, .ant-tag-warning, .ant-tag-processing):not(:has(svg, .anticon))::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .ant-badge-status:has(.ant-badge-status-success):has(.ant-badge-status-text),
+  .ant-tag-success {
+    background: var(--success-soft);
+    color: var(--success-text);
+  }
+
+  .ant-badge-status:has(.ant-badge-status-error):has(.ant-badge-status-text),
+  .ant-tag-error {
+    background: var(--danger-soft);
+    color: var(--destructive-text);
+  }
+
+  .ant-badge-status:has(.ant-badge-status-warning):has(.ant-badge-status-text),
+  .ant-tag-warning {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+  }
+
+  .ant-badge-status:has(.ant-badge-status-processing):has(.ant-badge-status-text),
+  .ant-tag-processing {
+    background: var(--info-soft);
+    color: var(--info-text);
+  }
+
+  .ant-badge-status-dot {
+    flex: none;
+  }
+
+  .ant-badge-status-text {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  .ant-badge-status-processing::after {
+    display: none;
+  }
+
+  /* 浮层与反馈 */
+  .ant-select-dropdown,
+  .ant-dropdown .ant-dropdown-menu,
+  .ant-picker-panel-container,
+  .ant-popover-container,
+  .ant-message-notice-content,
+  .ant-notification-notice,
+  .ant-tabs-dropdown-menu {
+    border-radius: var(--control-radius-lg);
+    background: var(--popover);
+    box-shadow: var(--floating-shadow);
+  }
+
+  .ant-select-dropdown,
+  .ant-dropdown .ant-dropdown-menu {
+    padding: 4px;
+  }
+
+  .ant-dropdown-menu-item-selected,
+  .ant-dropdown-menu-item-selected:hover {
+    background: var(--hover);
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  .ant-modal-mask,
+  .ant-drawer-mask {
+    background: var(--backdrop);
+  }
+
+  .ant-drawer-section {
+    box-shadow: var(--drawer-shadow);
+  }
+
+  .ant-modal-container,
+  .ant-modal-confirm-container {
+    border-radius: var(--dialog-radius);
+    box-shadow: var(--modal-shadow);
+  }
+
+  .ant-modal-close,
+  .ant-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    color: var(--muted-foreground);
+    transition: background-color 160ms var(--ease-standard), color 160ms var(--ease-standard);
+  }
+
+  :is(.ant-modal-close, .ant-drawer-close):hover { background: var(--hover); color: var(--foreground); }
+  :is(.ant-modal-close, .ant-drawer-close):active { background: var(--pressed); }
+
+  .ant-modal-body > .ant-form:last-child > .ant-form-item:last-child,
+  .ant-drawer-body > .ant-form:last-child > .ant-form-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .ant-upload-drag {
+    background: var(--surface-secondary);
+    border-radius: var(--radius);
+  }
+
+  .ant-upload-drag:not(.ant-upload-disabled):hover {
+    background: var(--hover);
+  }
+
+  .ant-alert {
+    align-items: flex-start;
+    overflow-wrap: anywhere;
+  }
+
+  .ant-alert .ant-alert-icon {
+    flex: none;
+    margin-block-start: 3px;
+    font-size: 16px;
+  }
+
+  .ant-alert-with-description .ant-alert-message,
+  .ant-alert-with-description .ant-alert-title {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .ant-empty {
+    margin-block: 24px;
+    color: var(--muted-foreground);
+  }
+
+  .ant-empty-image {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 10px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    color: var(--text-tertiary);
+  }
+
+  .admin-list-feedback ~ .ant-table-wrapper:has(.admin-list-error):not(:has(.ant-table-row)) {
+    display: none;
+  }
+
+  .admin-list-error .ant-empty-image {
+    color: var(--destructive-text);
+    background: var(--danger-soft);
+  }
+
+  .ant-empty-description {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  :is(.ant-select-dropdown, .ant-table-filter-dropdown) .ant-empty {
+    margin-block: 10px;
+  }
+
+  :is(.ant-select-dropdown, .ant-table-filter-dropdown) .ant-empty-image {
+    display: none;
+  }
+
+  .ant-skeleton .ant-skeleton-content :is(.ant-skeleton-title, .ant-skeleton-paragraph > li),
+  .ant-skeleton-element .ant-skeleton-input {
+    border-radius: var(--ant-border-radius-sm);
+    background-color: var(--hover);
+  }
+
+  .admin-data-note summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+  }
+
+  .admin-data-note summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .admin-data-note summary::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-block-start: 1.5px solid currentColor;
+    border-inline-end: 1.5px solid currentColor;
+    rotate: 45deg;
+  }
+
+  .admin-data-note[open] summary::before {
+    rotate: 135deg;
+  }
+
+  .admin-data-note summary:hover {
+    color: var(--foreground);
+  }
+
+  .ant-typography-copy,
+  .ant-typography-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--ant-border-radius-xs);
+    color: var(--text-tertiary);
+    vertical-align: middle;
+  }
+
+  .ant-typography-copy:hover,
+  .ant-typography-edit:hover {
+    color: var(--foreground);
+    background: var(--hover);
+  }
+
+  .ant-typography-copy-success {
+    color: var(--success-text);
+  }
+
+  .ant-popover,
+  .ant-dropdown,
+  .ant-select-dropdown,
+  .ant-notification-notice {
+    max-width: calc(100dvw - 24px);
+  }
+
+  .ant-modal-confirm-body > .lucide {
+    width: 20px;
+    height: 20px;
+    margin-block-start: 2px;
+    margin-inline-end: 10px;
+    color: var(--warning);
+  }
+
+  .ant-modal-confirm-paragraph {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ant-modal-confirm-info .ant-modal-confirm-body > .lucide {
+    color: var(--info);
+  }
+
+  .ant-modal-confirm-success .ant-modal-confirm-body > .lucide {
+    color: var(--success);
+  }
+
+  .ant-popconfirm-message-icon {
+    display: inline-flex;
+    align-self: flex-start;
+    margin-top: 3px;
+    margin-inline-end: 8px;
+    color: var(--warning);
+  }
+
+  .ant-modal-confirm-error .ant-modal-confirm-body > .lucide,
+  .ant-modal-confirm:has(.ant-modal-confirm-btns .ant-btn-dangerous) .ant-modal-confirm-body > .lucide,
+  .ant-popconfirm:has(.ant-popconfirm-buttons .ant-btn-dangerous) .ant-popconfirm-message-icon {
+    color: var(--destructive);
+  }
+
+  .ant-popconfirm-buttons,
+  .ant-modal-confirm-btns {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  :is(.ant-modal-confirm-btns, .ant-popconfirm-buttons) .ant-btn + .ant-btn {
+    margin-inline-start: 0;
+  }
+}

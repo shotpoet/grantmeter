@@ -1,0 +1,47 @@
+@layer base {
+  /* 滚动条：透明轨道、圆头滑块，颜色随主题变化 */
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--text-tertiary) transparent;
+    }
+
+    *:hover {
+      scrollbar-color: var(--text-secondary) transparent;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    min-width: 24px;
+    min-height: 24px;
+    border: 2px solid transparent;
+    border-radius: calc(infinity * 1px);
+    corner-shape: round;
+    background-color: var(--text-tertiary);
+    background-clip: padding-box;
+    transition: background-color 150ms ease;
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--text-secondary);
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+}

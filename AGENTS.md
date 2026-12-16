@@ -6,6 +6,8 @@
 - Keep project notes in `AGENTS.md`. Use placeholders in examples. Keep hostnames, private paths, addresses, account details and credentials out of the repository and CI logs. Use the `production` environment for deployment settings.
 - Calibrate from the browser's `credit_grants` response. Query Costs in UTC days with `end_time` at the next midnight. Account for prorated grants in the first cycle.
 - Keep the balance service internal. Pass the generated ID in `Grantmeter-Account`. The admin balances endpoint requires an Admin API Key.
+- The dashboard looks the same as the ShotPoet admin console. Keep `web/src/palette.ts`, `web/src/theme.ts` and the files in `web/src/styles/` identical to the console, and put styles of this dashboard in `content.css`.
+- Use `Shell` for the page frame, `PageHeader`, `Metric` and `OverviewPanel` for pages, `SettingsSection` for settings, and `DetailModal`, `FormDialog` or `modal.confirm` for dialogs. Take icons from `lucide-react`, using the console's icon for the same meaning, and text from `web/src/lib/locales.ts`.
 - Write commits in English. Maintain English documentation by default and Simplified Chinese translations. For API, header, field, status code or account ID changes, update `docs/api.md` and `docs/api.zh-CN.md` in the same commit.
 
 ## 简体中文
@@ -14,4 +16,6 @@
 - 项目记忆只写入 `AGENTS.md`。示例用占位符，仓库与 CI 日志中省略主机名、私有路径、地址、账户信息和凭据。部署配置放在 `production` 环境。
 - 用浏览器会话的 `credit_grants` 响应校准。Costs 按 UTC 自然日查询，`end_time` 取次日零点。首期赠金按剩余账期折算。
 - 余额服务仅供内网调用。自动生成的账户 ID 用 `Grantmeter-Account` 请求头传递。后台全部账户余额接口使用 Admin API Key。
+- 后台界面与 ShotPoet 管理后台一致。`web/src/palette.ts`、`web/src/theme.ts` 与 `web/src/styles/` 中的文件和管理后台保持相同，本后台特有的样式写在 `content.css`。
+- 页面框架用 `Shell`，页面用 `PageHeader`、`Metric` 与 `OverviewPanel`，设置用 `SettingsSection`，弹窗用 `DetailModal`、`FormDialog` 或 `modal.confirm`。图标用 `lucide-react`，含义相同时与管理后台用同一个图标，文字写在 `web/src/lib/locales.ts`。
 - 提交信息用英文。文档默认英文，同步维护简体中文译文。接口、请求头、字段、状态码或账户 ID 规则变化时，同一次提交更新 `docs/api.md` 与 `docs/api.zh-CN.md`。

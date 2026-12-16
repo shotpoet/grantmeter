@@ -1,0 +1,26 @@
+/* antd 的样式放进 antd 层，排在 Tailwind 的 base 之后、utilities 之前：antd 覆盖浏览器默认样式，Tailwind 工具类可以覆盖 antd */
+@layer theme, base, antd, components, utilities;
+
+@import 'tailwindcss';
+@import '@heroui/styles/base' layer(base);
+@import '@heroui/styles/base/scrollbar.css' layer(base);
+@import '@heroui/styles/components/close-button.css' layer(components);
+@import '@heroui/styles/components/button.css' layer(components);
+@import '@heroui/styles/components/spinner.css' layer(components);
+@import '@heroui/styles/components/card.css' layer(components);
+@import '@heroui/styles/components/modal.css' layer(components);
+@import '@heroui/styles/themes/default' layer(theme);
+@import '@heroui/styles/utilities';
+@import '@heroui/styles/variants';
+@import '@fontsource-variable/inter';
+@import './scrollbars.css';
+
+/* 与 ShotPoet 管理后台一致的样式，`content.css` 是本后台特有的规则 */
+@import './styles/tokens.css';
+@import './styles/shell.css';
+@import './styles/controls.css';
+@import './styles/dashboard.css';
+@import './styles/pickers.css';
+@import './styles/motion.css';
+@import './styles/page.css';
+@import './styles/content.css';

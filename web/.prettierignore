@@ -1,19 +1,10 @@
-# Ignore everything
-/*
+dist
+public
+pnpm-lock.yaml
 
-# Except these files & folders
-!/src
-!index.html
-!package.json
-!tailwind.config.js
-!tsconfig.json
-!tsconfig.node.json
-!vite.config.ts
-!.prettierrc
-!README.md
-!eslint.config.js
-!postcss.config.js
-!.vscode/
-
-# Ignore auto generated routeTree.gen.ts
-/src/routeTree.gen.ts
+# 与 ShotPoet 管理后台一致的文件，保持原样
+src/palette.ts
+src/theme.ts
+src/scrollbars.css
+src/styles/
+!src/styles/content.css

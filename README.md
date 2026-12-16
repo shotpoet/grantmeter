@@ -216,7 +216,7 @@ location /grantmeter/ {
 
 Passwords are stored as PBKDF2-SHA256 hashes. A session lasts seven days and ends when the password changes. After five failed sign-ins in a row, the source address has to wait five minutes.
 
-The dashboard is built on [shadcn-admin](https://github.com/satnaing/shadcn-admin).
+The dashboard is a React application in `web/`, built with [Ant Design](https://ant.design) and [HeroUI](https://heroui.com), and embedded in the binary.
 
 ## JSON fields
 

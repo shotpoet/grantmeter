@@ -1,0 +1,331 @@
+@layer components {
+  .admin-dashboard-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    margin-bottom: 16px;
+    overflow: clip;
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+    background: var(--card);
+    box-shadow: var(--panel-shadow);
+  }
+
+  .admin-dashboard-metrics:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .admin-dashboard-metrics:has(+ .admin-cohort-chart) {
+    margin-bottom: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    border-bottom: 0;
+  }
+
+  .admin-cohort-chart {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
+  .admin-cohort-chart .ant-card-head {
+    border: 0;
+    min-height: 0;
+    padding-top: 18px;
+  }
+
+  .admin-cohort-chart .ant-card-body {
+    padding-top: 12px;
+  }
+
+  .admin-overview-metric {
+    display: block;
+    position: relative;
+    min-width: 0;
+    background: var(--card);
+    color: var(--foreground);
+  }
+
+  .admin-overview-metric:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  a.admin-overview-metric::after {
+    position: absolute;
+    content: '';
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--primary);
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale var(--duration-standard) var(--ease-standard);
+  }
+
+  a.admin-overview-metric:is(:hover, :focus-visible)::after {
+    scale: 1;
+  }
+
+  .admin-balance:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .admin-overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(338px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .admin-overview-stack {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .admin-overview .admin-action-link {
+    gap: 6px;
+    min-height: var(--ant-control-height-sm);
+    border-radius: var(--ant-border-radius-sm);
+    padding: 3px 10px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .admin-overview .admin-action-link svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .admin-usage-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 16px;
+  }
+
+  .admin-usage-totals:has(.admin-token-split) {
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  }
+
+  @container (max-width: 524px) {
+    .admin-usage-totals:has(.admin-token-split) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .admin-overview .ant-statistic-content {
+    font-size: clamp(16px, 1.5vw, 21px);
+    font-weight: 550;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-token-input::before,
+  .admin-token-output::before {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 6px;
+    border-radius: 3px;
+    background: var(--chart-1);
+    content: '';
+  }
+
+  .admin-token-output::before {
+    background: var(--chart-3);
+  }
+
+  .admin-overview-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    color: var(--foreground);
+    font-size: 14px;
+    border-bottom: 1px solid var(--ant-color-split);
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .admin-overview-row:last-child {
+    border-bottom: 0;
+  }
+
+  a.admin-overview-row:hover {
+    color: var(--primary-text);
+  }
+
+  .admin-overview-row-value {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .admin-overview-row-value svg {
+    color: var(--text-tertiary);
+  }
+
+  .admin-overview-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 24px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  .admin-metric {
+    position: relative;
+    display: grid;
+    align-content: start;
+    min-width: 0;
+    padding: 18px clamp(16px, 1.65vw, 28px);
+    gap: 4px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    transition: background-color var(--duration-fast);
+  }
+
+  .admin-metric::before {
+    content: '';
+    position: absolute;
+    inset: 20px auto 20px 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .admin-dashboard-metrics > :first-child .admin-metric::before,
+  .admin-dashboard-metrics > .admin-metric:first-child::before { display: none; }
+  a.admin-overview-metric:hover .admin-metric { background-color: var(--hover); }
+  .admin-metric-heading { display: flex; align-items: center; gap: 8px; font-weight: 400; color: var(--text-secondary); }
+  .admin-metric-heading svg {
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+    border-radius: 9px;
+    background: var(--surface-secondary);
+    color: var(--text-secondary);
+  }
+  .admin-metric strong {
+    font-size: 24px;
+    font-weight: 550;
+    line-height: 1.3;
+    color: var(--heading);
+    letter-spacing: -0.022em;
+    margin-top: 6px;
+  }
+  .admin-overview-panel {
+    min-width: 0;
+    gap: 16px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+    background: var(--card);
+    box-shadow: var(--panel-shadow);
+  }
+  .admin-overview-panel .card__header {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .admin-overview-panel h2 { font-size: 15px; font-weight: 500; letter-spacing: -0.006em; color: var(--heading); }
+  .admin-overview-panel .chip { border-radius: 7px; font-size: 13px; font-weight: 500; }
+  .admin-overview-panel .chip--default { background: var(--surface-secondary); color: var(--text-secondary); }
+  .admin-overview-row-value .chip { min-width: 26px; justify-content: center; }
+  .admin-balance {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 10px;
+    padding-block: 11px;
+    color: var(--foreground);
+    font-size: 14px;
+  }
+  .admin-balance + .admin-balance { border-top: 1px solid var(--ant-color-split); }
+  .admin-balance:hover { color: var(--primary-text); }
+  .admin-balance[data-level='critical'] { color: var(--destructive-text); }
+  .admin-balance[data-level='warning'] { color: var(--warning-text); }
+
+  .admin-token-split { width: 88px; height: 88px; border-radius: 50%; }
+  .admin-usage-totals { padding-block: 6px 18px; border-bottom: 1px solid var(--ant-color-split); }
+  .admin-usage-list { display: grid; gap: 16px; margin-top: 20px; }
+  .admin-usage-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(80px, auto);
+    align-items: baseline;
+    gap: 7px 12px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .admin-usage-list a { color: var(--foreground); font-weight: 500; }
+  .admin-usage-list a:hover { color: var(--primary-text); }
+  .admin-usage-list span:nth-child(2) { color: var(--text-secondary); font-size: 13px; }
+  .admin-usage-list strong { font-weight: 550; text-align: end; }
+  .admin-usage-track { height: 6px; border-radius: 3px; background: var(--surface-secondary); grid-column: 1 / -1; }
+  .admin-usage-track div {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--brand), white 14%), var(--brand));
+    transition: width 200ms var(--ease-standard);
+  }
+  .admin-cohort-chart { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .admin-cohort-chart .recharts-tooltip-label,
+  .admin-cohort-chart .recharts-tooltip-item span { color: var(--foreground); }
+  .admin-cohort-chart .recharts-legend-item-text { color: var(--foreground) !important; }
+  .admin-cohort-chart .recharts-tooltip-label { margin-bottom: 5px !important; font-weight: 500; }
+  .admin-cohort-chart .recharts-tooltip-item {
+    display: flex !important;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    padding-block: 3px !important;
+  }
+  .admin-cohort-chart .recharts-tooltip-item::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .admin-cohort-chart .recharts-tooltip-item-name { margin-right: 14px; }
+  .admin-cohort-chart .recharts-tooltip-item-separator { display: none; }
+  .admin-cohort-chart .recharts-tooltip-item-value { margin-inline-start: auto; font-weight: 550; }
+  .admin-cohort-chart [role='application']:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: var(--control-radius); }
+
+  @media (max-width: 1199px) {
+    .admin-dashboard-metrics:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-dashboard-metrics > :nth-child(3) .admin-metric::before,
+    .admin-dashboard-metrics > .admin-metric:nth-child(3)::before { display: none; }
+    .admin-overview-grid { grid-template-columns: minmax(0, 1fr) minmax(300px, 0.72fr); }
+  }
+  @media (max-width: 767px) {
+    .admin-overview-grid { grid-template-columns: minmax(0, 1fr); }
+    .admin-overview-stack { display: contents; }
+    .admin-overview-todos { order: -1; }
+    .admin-overview-panel { padding: 16px; }
+    .admin-overview-footer { align-items: flex-start; flex-direction: column; }
+    .admin-metric { padding: 14px; }
+    .admin-metric strong { font-size: 22px; }
+  }
+  @media (max-width: 575px) {
+    .admin-usage-totals:has(.admin-token-split), .admin-usage-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-usage-totals .ant-statistic:first-child { grid-column: 1 / -1; }
+    .admin-overview .ant-statistic-content { font-size: 18px; }
+    .admin-metric-heading svg { display: none; }
+    .admin-usage-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  }
+  @media (max-width: 359px) {
+    .admin-dashboard-metrics, .admin-dashboard-metrics:has(> :nth-child(4)) { grid-template-columns: minmax(0, 1fr); }
+  }
+}
