@@ -272,7 +272,7 @@ export function Shell({
   }
 
   const brand = (
-    <Link to={groups[0].children[0].key} aria-label={title} className="admin-wordmark" onClick={() => setMenuPath(undefined)}>
+    <Link to={groups[0].children[0].key} className="admin-wordmark" onClick={() => setMenuPath(undefined)}>
       <Logo />
     </Link>
   )
