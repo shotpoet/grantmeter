@@ -56,7 +56,7 @@ export default function Login() {
       </div>
       <section className="admin-login-box">
         <div className="admin-wordmark">
-          <Logo size={44} />
+          <Logo />
         </div>
         <h1>{t('signIn.title')}</h1>
         {singleSignOn ? (
