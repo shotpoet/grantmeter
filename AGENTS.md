@@ -8,6 +8,7 @@
 - Keep the balance service internal. Pass the generated ID in `Grantmeter-Account`. The admin balances endpoint requires an Admin API Key.
 - The dashboard looks the same as the ShotPoet admin console. Keep `web/src/palette.ts`, `web/src/theme.ts` and the files in `web/src/styles/` identical to the console, and put styles of this dashboard in `content.css`.
 - Use `Shell` for the page frame, `PageHeader`, `Metric` and `OverviewPanel` for pages, `SettingsSection` for settings, and `DetailModal`, `FormDialog` or `modal.confirm` for dialogs. Take icons from `lucide-react`, using the console's icon for the same meaning, and text from `web/src/lib/locales.ts`.
+- Keep single sign-on and the app switcher generic and off by default. They work with any OpenID Connect provider and any script, and name neither. Without `GRANTMETER_OIDC_CLIENT_ID` and `GRANTMETER_SWITCHER_SCRIPT`, sign-in and the dashboard stay as they are. Check OpenID Connect changes against a local provider, under `GRANTMETER_ADMIN_BASE`.
 - Write commits in English. Maintain English documentation by default and Simplified Chinese translations. For API, header, field, status code or account ID changes, update `docs/api.md` and `docs/api.zh-CN.md` in the same commit.
 
 ## 简体中文
@@ -18,4 +19,5 @@
 - 余额服务仅供内网调用。自动生成的账户 ID 用 `Grantmeter-Account` 请求头传递。后台全部账户余额接口使用 Admin API Key。
 - 后台界面与 ShotPoet 管理后台一致。`web/src/palette.ts`、`web/src/theme.ts` 与 `web/src/styles/` 中的文件和管理后台保持相同，本后台特有的样式写在 `content.css`。
 - 页面框架用 `Shell`，页面用 `PageHeader`、`Metric` 与 `OverviewPanel`，设置用 `SettingsSection`，弹窗用 `DetailModal`、`FormDialog` 或 `modal.confirm`。图标用 `lucide-react`，含义相同时与管理后台用同一个图标，文字写在 `web/src/lib/locales.ts`。
+- 单点登录与应用切换器保持通用且默认关闭，适用于任何 OpenID Connect 提供方与脚本，不写具体名称。没有设置 `GRANTMETER_OIDC_CLIENT_ID` 与 `GRANTMETER_SWITCHER_SCRIPT` 时登录与界面不变。改动 OpenID Connect 登录后用本机的提供方在 `GRANTMETER_ADMIN_BASE` 子路径下验证。
 - 提交信息用英文。文档默认英文，同步维护简体中文译文。接口、请求头、字段、状态码或账户 ID 规则变化时，同一次提交更新 `docs/api.md` 与 `docs/api.zh-CN.md`。

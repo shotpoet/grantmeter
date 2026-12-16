@@ -214,9 +214,62 @@ location /grantmeter/ {
 }
 ```
 
-密码以 PBKDF2-SHA256 摘要保存。登录有效期 7 天，修改密码后原有登录随即失效。同一来源连续登录失败 5 次后须等待 5 分钟。
+密码以 PBKDF2-SHA256 摘要保存。密码登录的有效期为 7 天，修改密码后原有登录随即失效。同一来源连续登录失败 5 次后须等待 5 分钟。
 
 后台界面是 `web/` 中的 React 应用，使用 [Ant Design](https://ant.design) 与 [HeroUI](https://heroui.com)，构建后嵌入二进制。
+
+### 单点登录
+
+管理员可以经任何用 RS256 签发 ID Token 的 OpenID Connect 提供方登录。在提供方登记一个使用授权码流程的机密客户端，回调地址为后台的地址加上 `/api/oidc/callback`：
+
+```text
+https://example.com/grantmeter/api/oidc/callback
+```
+
+然后为 `grantmeter serve` 设置以下环境变量：
+
+| 环境变量 | 值 |
+| --- | --- |
+| `GRANTMETER_OIDC_CLIENT_ID` | 客户端 ID，没有设置时不启用单点登录 |
+| `GRANTMETER_OIDC_CLIENT_SECRET` | 客户端密钥 |
+| `GRANTMETER_OIDC_ISSUER` | 签发方地址，写法须与提供方的发现文档完全一致，例如 `https://id.example.com`。须为 `https`，或本机的 `http` |
+| `GRANTMETER_ADMIN_URL` | 后台的公开地址，例如 `https://example.com/grantmeter`，路径须与 `GRANTMETER_ADMIN_BASE` 一致 |
+| `GRANTMETER_OIDC_NAME` | 选填，登录按钮的文字，中文界面默认为「单点登录」，英文界面默认为 `Single sign-on` |
+| `GRANTMETER_OIDC_EMERGENCY_ADMINS` | 选填，仍可用密码登录的应急管理员邮箱，用逗号分隔 |
+
+- 只有已有的管理员可以登录，用 `grantmeter admin` 创建。首次登录时，提供方的 `email_verified` 为真且邮箱与管理员的相同（不区分大小写）即绑定该管理员。之后按绑定身份的签发方与 `sub` 登录，与提供方的邮箱无关
+- 登录页自动跳转到提供方，退出登录后或登录失败时改为显示按钮
+- 登录有效期 12 小时，到期后登录页再次跳转到提供方
+- 密码登录只对应急管理员开放，地址为后台地址加上 `/sign-in?local=1`，其他管理员原有的密码登录随即失效
+- 「设置」里不能修改邮箱，只有应急管理员可以修改密码
+
+绑定的身份与管理员一起保存在[配置文件](#配置文件)里，修改后不用重启。删除 `oidc` 即解除绑定；提供方不返回 `email_verified` 时可以手动填写：
+
+```json
+{
+  "administrators": [
+    {
+      "email": "you@example.com",
+      "password_hash": "pbkdf2-sha256$...",
+      "oidc": {
+        "issuer": "https://id.example.com",
+        "subject": "0123456789abcdef"
+      }
+    }
+  ]
+}
+```
+
+### 应用切换器
+
+其他站点的脚本可以在后台的页头加入应用切换器：
+
+| 环境变量 | 值 |
+| --- | --- |
+| `GRANTMETER_SWITCHER_SCRIPT` | 脚本地址，例如 `https://id.example.com/switcher.js`。须为 `https`，或本机的 `http` |
+| `GRANTMETER_SWITCHER_ELEMENT` | 脚本定义的自定义元素名，默认 `app-switcher` |
+
+登录后后台加载一次该脚本，并把元素放在页头的主题菜单旁。根元素的 `color-scheme` 与 `lang` 随后台的主题与语言变化。脚本能访问后台的全部内容，只使用可信的脚本。
 
 ## JSON 字段
 

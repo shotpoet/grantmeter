@@ -11,6 +11,16 @@ services:
     environment:
       # 后台挂在反向代理的某个路径之下时填该路径，例如 /grantmeter；直接在根路径提供时删去这一项
       GRANTMETER_ADMIN_BASE: /grantmeter
+      # 经 OpenID Connect 提供方登录后台时启用以下各项，客户端密钥写在同目录的 .env 里
+      # GRANTMETER_ADMIN_URL: https://example.com/grantmeter
+      # GRANTMETER_OIDC_ISSUER: https://id.example.com
+      # GRANTMETER_OIDC_CLIENT_ID: grantmeter
+      # GRANTMETER_OIDC_CLIENT_SECRET: ${GRANTMETER_OIDC_CLIENT_SECRET}
+      # GRANTMETER_OIDC_NAME: Sign in with Example ID
+      # GRANTMETER_OIDC_EMERGENCY_ADMINS: you@example.com
+      # 在后台页头显示外部的应用切换器时启用以下两项
+      # GRANTMETER_SWITCHER_SCRIPT: https://id.example.com/switcher.js
+      # GRANTMETER_SWITCHER_ELEMENT: app-switcher
     volumes:
       - ./data:/data
     healthcheck:

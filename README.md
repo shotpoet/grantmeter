@@ -214,9 +214,62 @@ location /grantmeter/ {
 }
 ```
 
-Passwords are stored as PBKDF2-SHA256 hashes. A session lasts seven days and ends when the password changes. After five failed sign-ins in a row, the source address has to wait five minutes.
+Passwords are stored as PBKDF2-SHA256 hashes. A password session lasts seven days and ends when the password changes. After five failed sign-ins in a row, the source address has to wait five minutes.
 
 The dashboard is a React application in `web/`, built with [Ant Design](https://ant.design) and [HeroUI](https://heroui.com), and embedded in the binary.
+
+### Single sign-on
+
+Administrators can sign in through any OpenID Connect provider that signs ID tokens with RS256. At the provider, register a confidential client that uses the authorization code flow, with the address of the dashboard followed by `/api/oidc/callback` as its redirect URL:
+
+```text
+https://example.com/grantmeter/api/oidc/callback
+```
+
+Then set these variables for `grantmeter serve`:
+
+| Variable | Value |
+| --- | --- |
+| `GRANTMETER_OIDC_CLIENT_ID` | Client ID. Single sign-on is off without it |
+| `GRANTMETER_OIDC_CLIENT_SECRET` | Client secret |
+| `GRANTMETER_OIDC_ISSUER` | Issuer URL, spelled exactly as in the provider's discovery document, such as `https://id.example.com`. It must be `https`, or `http` on this host |
+| `GRANTMETER_ADMIN_URL` | Public URL of the dashboard, such as `https://example.com/grantmeter`. Its path must match `GRANTMETER_ADMIN_BASE` |
+| `GRANTMETER_OIDC_NAME` | Optional. Label of the sign-in button, default `Single sign-on` |
+| `GRANTMETER_OIDC_EMERGENCY_ADMINS` | Optional. Emails of the administrators who can still sign in with a password, separated by commas |
+
+- Only existing administrators can sign in; create them with `grantmeter admin`. The first sign-in links the administrator whose email equals the provider's email, ignoring case, provided that the provider sends `email_verified` as true. Later sign-ins go by the issuer and subject of the linked identity, whatever the email at the provider.
+- The sign-in page redirects to the provider automatically. After a sign-out or a failed sign-in it shows a button instead.
+- A session lasts 12 hours, after which the sign-in page redirects to the provider again.
+- Password sign-in is open only to the emergency administrators, at `/sign-in?local=1` under the dashboard address. The password sessions of other administrators end.
+- Emails cannot be changed in Settings, and passwords only by the emergency administrators.
+
+The linked identity is stored with the administrator in the [accounts file](#accounts-file) and takes effect without a restart. Delete `oidc` to unlink an administrator, or write it by hand when the provider does not send `email_verified`:
+
+```json
+{
+  "administrators": [
+    {
+      "email": "you@example.com",
+      "password_hash": "pbkdf2-sha256$...",
+      "oidc": {
+        "issuer": "https://id.example.com",
+        "subject": "0123456789abcdef"
+      }
+    }
+  ]
+}
+```
+
+### App switcher
+
+A script from another site can add an app switcher to the dashboard header:
+
+| Variable | Value |
+| --- | --- |
+| `GRANTMETER_SWITCHER_SCRIPT` | URL of the script, such as `https://id.example.com/switcher.js`. It must be `https`, or `http` on this host |
+| `GRANTMETER_SWITCHER_ELEMENT` | Name of the custom element that the script defines, default `app-switcher` |
+
+After sign-in the dashboard loads the script once and places the element in the header, next to the theme menu. The `color-scheme` and `lang` of the root element follow the theme and the language of the dashboard. The script has full access to the dashboard, so use only one you trust.
 
 ## JSON fields
 

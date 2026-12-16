@@ -6,6 +6,17 @@ export const basePath = new URL(document.baseURI).pathname.replace(/\/$/, '')
 export type Session = {
   email: string
   version: string
+  // 启用了 OpenID Connect 登录
+  single_sign_on?: boolean
+  // 启用 OpenID Connect 登录后该管理员仍可用密码登录
+  emergency?: boolean
+  // 外部的应用切换器：脚本地址与自定义元素名
+  switcher?: { script: string; element: string }
+}
+
+// 登录页的 OpenID Connect 配置，`name` 是登录按钮的文字，为空时用缺省文字
+export type OIDC = {
+  name: string
 }
 
 // 一个 OpenAI 账户及其当前赠金周期的额度，未校准或计算失败时没有额度字段

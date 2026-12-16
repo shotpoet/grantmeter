@@ -25,6 +25,10 @@ type adminServer struct {
 	// basePath 是后台所在的 URL 路径前缀，在根路径下为空
 	basePath string
 	limiter  *loginLimiter
+	// oidc 是 OpenID Connect 登录，没有启用时为 nil
+	oidc *oidcProvider
+	// switcher 是外部的应用切换器，没有配置时为 nil
+	switcher *switcher
 	// static 是界面的构建产物，index 是写入了 base 地址的入口页
 	static fs.FS
 	index  []byte
@@ -43,32 +47,51 @@ type accountView struct {
 	Error string `json:"error,omitempty"`
 }
 
-// newAdminServer 按环境变量 GRANTMETER_ADMIN_BASE 确定路径前缀，并准备界面的静态文件
-func newAdminServer(cache *statusCache) *adminServer {
+// sessionView 是界面看到的当前会话，没有启用 OpenID Connect 登录与应用切换器时只有邮箱与版本
+type sessionView struct {
+	Email   string `json:"email"`
+	Version string `json:"version"`
+	// SingleSignOn 表示启用了 OpenID Connect 登录
+	SingleSignOn bool `json:"single_sign_on,omitempty"`
+	// Emergency 表示启用 OpenID Connect 登录后该管理员仍可用密码登录
+	Emergency bool      `json:"emergency,omitempty"`
+	Switcher  *switcher `json:"switcher,omitempty"`
+}
+
+// newAdminServer 按环境变量确定路径前缀、OpenID Connect 登录与应用切换器，并准备界面的静态文件
+func newAdminServer(cache *statusCache) (server *adminServer, err error) {
 	basePath := strings.TrimRight(os.Getenv("GRANTMETER_ADMIN_BASE"), "/")
 	if basePath != "" && !strings.HasPrefix(basePath, "/") {
 		basePath = "/" + basePath
 	}
 
-	server := &adminServer{
+	configured := &adminServer{
 		cache:    cache,
 		basePath: basePath,
 		limiter:  &loginLimiter{attempts: map[string]loginAttempt{}},
 	}
 
-	static, err := fs.Sub(web.Dist, "dist")
+	configured.oidc, err = newOIDCProvider(basePath)
 	if err != nil {
-		return server
+		return
 	}
 
-	server.static = static
+	configured.switcher, err = newSwitcher()
+	if err != nil {
+		return
+	}
 
-	// 入口页里的资源地址是相对的，按 base 地址解析
+	configured.static, err = fs.Sub(web.Dist, "dist")
+	if err != nil {
+		return
+	}
+
+	// 入口页里的资源地址是相对的，按 base 地址解析。没有构建界面时没有入口页
 	var index []byte
 
-	index, err = fs.ReadFile(static, "index.html")
+	index, err = fs.ReadFile(configured.static, "index.html")
 	if err == nil {
-		server.index = []byte(strings.Replace(
+		configured.index = []byte(strings.Replace(
 			string(index),
 			`<base href="/"`,
 			`<base href="`+basePath+`/"`,
@@ -76,7 +99,9 @@ func newAdminServer(cache *statusCache) *adminServer {
 		))
 	}
 
-	return server
+	server, err = configured, nil
+
+	return
 }
 
 // handler 返回后台的全部路由，有路径前缀时只响应前缀之下的请求
@@ -95,6 +120,13 @@ func (s *adminServer) handler() http.Handler {
 	mux.HandleFunc("POST /api/api-key", s.authenticated(s.handleCreateAPIKey))
 	mux.HandleFunc("DELETE /api/api-key", s.authenticated(s.handleDeleteAPIKey))
 	mux.HandleFunc("GET /api/balances", s.handleBalances)
+	mux.HandleFunc("GET /api/oidc", s.handleOIDC)
+
+	if s.oidc != nil {
+		mux.HandleFunc("GET /api/oidc/login", s.handleOIDCLogin)
+		mux.HandleFunc("GET "+oidcCallbackPath, s.handleOIDCCallback)
+	}
+
 	mux.HandleFunc("/api/", func(writer http.ResponseWriter, _ *http.Request) {
 		writeError(writer, http.StatusNotFound, "not found")
 	})
@@ -119,7 +151,7 @@ func (s *adminServer) handler() http.Handler {
 }
 
 // authenticated 核对登录凭证后才调用 next。写操作须带 X-Requested-With 请求头，其他站点的表单带不上它
-func (s *adminServer) authenticated(next func(http.ResponseWriter, *http.Request, administrator)) http.HandlerFunc {
+func (s *adminServer) authenticated(next func(http.ResponseWriter, *http.Request, session)) http.HandlerFunc {
 	return func(writer http.ResponseWriter, request *http.Request) {
 		if request.Method != http.MethodGet && request.Header.Get("X-Requested-With") == "" {
 			writeError(writer, http.StatusForbidden, "missing the X-Requested-With header")
@@ -142,19 +174,38 @@ func (s *adminServer) authenticated(next func(http.ResponseWriter, *http.Request
 			return
 		}
 
-		var current *administrator
+		var current session
 
-		current, err = file.sessionAdministrator(cookie.Value, time.Now())
+		current, err = file.verifySession(cookie.Value, time.Now())
+		if err == nil && !s.accepts(current) {
+			err = errNotSignedIn
+		}
+
 		if err != nil {
 			writeError(writer, http.StatusUnauthorized, err.Error())
 			return
 		}
 
-		next(writer, request, *current)
+		next(writer, request, current)
 	}
 }
 
-// handleLogin 核对邮箱与密码并下发登录凭证，同一来源连续失败过多时暂停登录
+// accepts 报告当前配置是否接受该会话的登录方式
+func (s *adminServer) accepts(current session) bool {
+	if current.method == methodOIDC {
+		return s.oidc != nil && current.administrator.OIDC.Issuer == s.oidc.issuer
+	}
+
+	return s.passwordAllowed(current.administrator)
+}
+
+// passwordAllowed 报告管理员能否用密码登录：启用 OpenID Connect 登录后只有应急管理员可以
+func (s *adminServer) passwordAllowed(current administrator) bool {
+	return s.oidc == nil || s.oidc.emergency(current.Email)
+}
+
+// handleLogin 核对邮箱与密码并下发登录凭证，同一来源连续失败过多时暂停登录。
+// 没有这个管理员或不能用密码登录时，响应与密码错误相同
 func (s *adminServer) handleLogin(writer http.ResponseWriter, request *http.Request) {
 	var body struct {
 		Email    string `json:"email"`
@@ -181,8 +232,14 @@ func (s *adminServer) handleLogin(writer http.ResponseWriter, request *http.Requ
 		return
 	}
 
+	passwordHash := unusablePasswordHash
 	current := file.findAdministrator(body.Email)
-	if current == nil || file.SessionSecret == "" || !verifyPassword(current.PasswordHash, body.Password) {
+
+	if current != nil && file.SessionSecret != "" && s.passwordAllowed(*current) {
+		passwordHash = current.PasswordHash
+	}
+
+	if !verifyPassword(passwordHash, body.Password) {
 		s.limiter.fail(source, now)
 		writeError(writer, http.StatusUnauthorized, "wrong email or password")
 
@@ -190,8 +247,17 @@ func (s *adminServer) handleLogin(writer http.ResponseWriter, request *http.Requ
 	}
 
 	s.limiter.reset(source)
-	s.setSession(writer, request, sessionValue{secret: file.SessionSecret, administrator: *current})
-	writeJSON(writer, http.StatusOK, map[string]string{"email": current.Email, "version": Version})
+	s.setSession(
+		writer,
+		request,
+		file.SessionSecret,
+		session{
+			administrator: *current,
+			method:        methodPassword,
+			expiresAt:     now.Add(sessionLifetime),
+		},
+	)
+	writeJSON(writer, http.StatusOK, s.sessionView(*current))
 }
 
 // handleLogout 清除登录凭证
@@ -206,12 +272,24 @@ func (s *adminServer) handleLogout(writer http.ResponseWriter, _ *http.Request) 
 }
 
 // handleSession 返回当前登录的管理员
-func (s *adminServer) handleSession(writer http.ResponseWriter, _ *http.Request, current administrator) {
-	writeJSON(writer, http.StatusOK, map[string]string{"email": current.Email, "version": Version})
+func (s *adminServer) handleSession(writer http.ResponseWriter, _ *http.Request, current session) {
+	writeJSON(writer, http.StatusOK, s.sessionView(current.administrator))
 }
 
-// handleProfile 修改当前管理员的邮箱与密码，须先核对当前密码；新密码留空时只改邮箱
-func (s *adminServer) handleProfile(writer http.ResponseWriter, request *http.Request, current administrator) {
+// sessionView 组装界面看到的当前会话
+func (s *adminServer) sessionView(current administrator) sessionView {
+	return sessionView{
+		Email:        current.Email,
+		Version:      Version,
+		SingleSignOn: s.oidc != nil,
+		Emergency:    s.oidc != nil && s.oidc.emergency(current.Email),
+		Switcher:     s.switcher,
+	}
+}
+
+// handleProfile 修改当前管理员的邮箱与密码，须先核对当前密码；新密码留空时只改邮箱。
+// 启用 OpenID Connect 登录后邮箱不能修改，密码只有应急管理员可以修改
+func (s *adminServer) handleProfile(writer http.ResponseWriter, request *http.Request, current session) {
 	var body struct {
 		Email           string `json:"email"`
 		CurrentPassword string `json:"current_password"`
@@ -228,7 +306,12 @@ func (s *adminServer) handleProfile(writer http.ResponseWriter, request *http.Re
 		return
 	}
 
-	if !verifyPassword(current.PasswordHash, body.CurrentPassword) {
+	if s.oidc != nil && (email != current.administrator.Email || !s.passwordAllowed(current.administrator)) {
+		writeError(writer, http.StatusForbidden, "sign-in is managed by single sign-on")
+		return
+	}
+
+	if !verifyPassword(current.administrator.PasswordHash, body.CurrentPassword) {
 		writeError(writer, http.StatusForbidden, "current password is wrong")
 		return
 	}
@@ -242,7 +325,7 @@ func (s *adminServer) handleProfile(writer http.ResponseWriter, request *http.Re
 		return
 	}
 
-	stored := file.findAdministrator(current.Email)
+	stored := file.findAdministrator(current.administrator.Email)
 	if stored == nil {
 		writeError(writer, http.StatusUnauthorized, "not signed in")
 		return
@@ -269,13 +352,24 @@ func (s *adminServer) handleProfile(writer http.ResponseWriter, request *http.Re
 		return
 	}
 
-	// 签名含邮箱与密码摘要，资料变化后换发凭证
-	s.setSession(writer, request, sessionValue{secret: file.SessionSecret, administrator: *stored})
-	writeJSON(writer, http.StatusOK, map[string]string{"email": stored.Email, "version": Version})
+	// 签名含邮箱与密码摘要，资料变化后换发凭证。密码登录重新计算有效期，经 OpenID Connect 登录的到期时刻不变
+	current.administrator = *stored
+
+	if current.method == methodPassword {
+		current.expiresAt = time.Now().Add(sessionLifetime)
+	}
+
+	s.setSession(
+		writer,
+		request,
+		file.SessionSecret,
+		current,
+	)
+	writeJSON(writer, http.StatusOK, s.sessionView(*stored))
 }
 
 // handleListAccounts 返回全部账户及其额度，各账户的额度同时计算；带 refresh 参数时不用缓存
-func (s *adminServer) handleListAccounts(writer http.ResponseWriter, request *http.Request, _ administrator) {
+func (s *adminServer) handleListAccounts(writer http.ResponseWriter, request *http.Request, _ session) {
 	file, err := loadAccountFile()
 	if err != nil {
 		writeError(writer, http.StatusInternalServerError, "accounts file is unreadable")
@@ -298,7 +392,7 @@ func (s *adminServer) handleListAccounts(writer http.ResponseWriter, request *ht
 }
 
 // handleCreateAccount 添加账户，Admin Key 经 OpenAI 校验后保存。带 Credit grants 响应时一并校准，响应无法解析时不添加账户
-func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *http.Request, _ administrator) {
+func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *http.Request, _ session) {
 	var body struct {
 		Name     string `json:"name"`
 		AdminKey string `json:"admin_key"`
@@ -353,7 +447,7 @@ func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *h
 }
 
 // handleUpdateAccount 修改账户的名称，带新的 Admin Key 时一并更换密钥
-func (s *adminServer) handleUpdateAccount(writer http.ResponseWriter, request *http.Request, _ administrator) {
+func (s *adminServer) handleUpdateAccount(writer http.ResponseWriter, request *http.Request, _ session) {
 	var body struct {
 		Name     string `json:"name"`
 		AdminKey string `json:"admin_key"`
@@ -401,7 +495,7 @@ func (s *adminServer) handleUpdateAccount(writer http.ResponseWriter, request *h
 }
 
 // handleDeleteAccount 删除账户
-func (s *adminServer) handleDeleteAccount(writer http.ResponseWriter, request *http.Request, _ administrator) {
+func (s *adminServer) handleDeleteAccount(writer http.ResponseWriter, request *http.Request, _ session) {
 	storeMutex.Lock()
 	defer storeMutex.Unlock()
 
@@ -437,7 +531,7 @@ func (s *adminServer) handleDeleteAccount(writer http.ResponseWriter, request *h
 }
 
 // handleSyncAccount 用粘贴的 Credit grants 响应校准账户，返回校准后的额度与响应里的已用金额
-func (s *adminServer) handleSyncAccount(writer http.ResponseWriter, request *http.Request, _ administrator) {
+func (s *adminServer) handleSyncAccount(writer http.ResponseWriter, request *http.Request, _ session) {
 	var body struct {
 		Response string `json:"response"`
 	}
@@ -555,25 +649,27 @@ func (s *adminServer) view(request *http.Request, account grantmeter.Account, op
 	return
 }
 
-// sessionValue 是签发登录凭证所需的签名密钥与管理员
-type sessionValue struct {
-	secret        string
-	administrator administrator
-}
-
 // setSession 下发登录凭证。经 HTTPS 访问时 Cookie 只在 HTTPS 下发送
-func (s *adminServer) setSession(writer http.ResponseWriter, request *http.Request, value sessionValue) {
-	expiresAt := time.Now().Add(sessionLifetime)
-
+func (s *adminServer) setSession(
+	writer http.ResponseWriter,
+	request *http.Request,
+	secret string,
+	current session,
+) {
 	http.SetCookie(writer, &http.Cookie{
 		Name:     sessionCookie,
-		Value:    signSession(value.secret, value.administrator, expiresAt),
+		Value:    signSession(secret, current),
 		Path:     s.basePath + "/",
-		Expires:  expiresAt,
+		Expires:  current.expiresAt,
 		HttpOnly: true,
-		Secure:   request.TLS != nil || request.Header.Get("X-Forwarded-Proto") == "https",
+		Secure:   overHTTPS(request),
 		SameSite: http.SameSiteStrictMode,
 	})
+}
+
+// overHTTPS 报告请求是否经 HTTPS 到达，包括由反向代理转发的
+func overHTTPS(request *http.Request) bool {
+	return request.TLS != nil || request.Header.Get("X-Forwarded-Proto") == "https"
 }
 
 // decodeBody 解析 JSON 请求体，失败时已写出响应并返回 false

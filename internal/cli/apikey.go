@@ -142,7 +142,7 @@ func (s *adminServer) report(request *http.Request, account grantmeter.Account, 
 }
 
 // handleShowAPIKey 返回当前 Admin API Key 的信息，没有生成过时 api_key 为 null
-func (s *adminServer) handleShowAPIKey(writer http.ResponseWriter, _ *http.Request, _ administrator) {
+func (s *adminServer) handleShowAPIKey(writer http.ResponseWriter, _ *http.Request, _ session) {
 	file, err := loadAccountFile()
 	if err != nil {
 		writeError(writer, http.StatusInternalServerError, "accounts file is unreadable")
@@ -159,7 +159,7 @@ func (s *adminServer) handleShowAPIKey(writer http.ResponseWriter, _ *http.Reque
 }
 
 // handleCreateAPIKey 生成新的 Admin API Key，原有密钥随即失效。完整密钥只在这次响应里返回
-func (s *adminServer) handleCreateAPIKey(writer http.ResponseWriter, _ *http.Request, _ administrator) {
+func (s *adminServer) handleCreateAPIKey(writer http.ResponseWriter, _ *http.Request, _ session) {
 	key, record := newAPIKey(time.Now())
 
 	if !saveAPIKey(writer, record) {
@@ -175,7 +175,7 @@ func (s *adminServer) handleCreateAPIKey(writer http.ResponseWriter, _ *http.Req
 }
 
 // handleDeleteAPIKey 吊销 Admin API Key
-func (s *adminServer) handleDeleteAPIKey(writer http.ResponseWriter, _ *http.Request, _ administrator) {
+func (s *adminServer) handleDeleteAPIKey(writer http.ResponseWriter, _ *http.Request, _ session) {
 	if !saveAPIKey(writer, nil) {
 		return
 	}

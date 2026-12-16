@@ -36,7 +36,7 @@ export function SettingsSection({
 }
 
 // 设置分区中的一行：左侧是名称与当前值，右侧是操作，放不下时操作换到下一行
-export function SettingsRow({ icon, title, detail, children }: { icon: ReactNode; title: ReactNode; detail: ReactNode; children: ReactNode }) {
+export function SettingsRow({ icon, title, detail, children }: { icon: ReactNode; title: ReactNode; detail: ReactNode; children?: ReactNode }) {
   return (
     <div className="settings-row">
       <div className="flex min-w-0 flex-auto items-center gap-3.5">
@@ -46,7 +46,7 @@ export function SettingsRow({ icon, title, detail, children }: { icon: ReactNode
           <div className="text-[13px] wrap-anywhere text-muted-foreground">{detail}</div>
         </div>
       </div>
-      <div className="ms-auto flex items-center gap-2">{children}</div>
+      {children && <div className="ms-auto flex items-center gap-2">{children}</div>}
     </div>
   )
 }

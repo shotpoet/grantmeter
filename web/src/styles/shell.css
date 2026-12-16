@@ -212,7 +212,7 @@
     line-height: 17px;
   }
   .admin-header-tools { display: flex; align-items: center; gap: 3px; }
-  .admin-header-tools .ant-btn { color: var(--sidebar-foreground); }
+  .admin-header-tools :is(.ant-btn, .app-switcher) { color: var(--sidebar-foreground); }
   :is(.admin-page-search, .admin-command-keys) kbd {
     background: var(--surface-secondary);
     color: var(--text-tertiary);

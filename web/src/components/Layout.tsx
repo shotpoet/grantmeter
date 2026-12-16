@@ -5,6 +5,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { api, type Session } from '../lib/api.ts'
 import { useI18n } from '../lib/i18n.ts'
 import { queryClient, setSession, useSession } from '../lib/session.ts'
+import { AppSwitcher } from './AppSwitcher.tsx'
 import { LanguageMenu } from './LanguageMenu.tsx'
 import { type NavigationGroup, Shell } from './Shell.tsx'
 
@@ -13,7 +14,8 @@ export default function Layout() {
   const { t } = useI18n()
   const { pathname, search, hash } = useLocation()
   const session = useSession()
-  const [signedOut, setSignedOut] = useState(false)
+  // 退出登录后的登录页地址，启用 OpenID Connect 登录时注明刚退出，登录页不自动跳转
+  const [signedOut, setSignedOut] = useState<string>()
 
   if (session.isPending) {
     return (
@@ -40,12 +42,12 @@ export default function Layout() {
     )
   }
 
-  if (!session.data) return <Navigate to={signedOut ? '/sign-in' : `/sign-in?${new URLSearchParams({ redirect: pathname + search + hash })}`} replace />
+  if (!session.data) return <Navigate to={signedOut ?? `/sign-in?${new URLSearchParams({ redirect: pathname + search + hash })}`} replace />
 
   // 退出登录后清空缓存，回到登录页
   const signOut = async () => {
     await api('/logout', { method: 'POST' }).catch(() => undefined)
-    setSignedOut(true)
+    setSignedOut(session.data?.single_sign_on ? '/sign-in?signed_out=1' : '/sign-in')
     setSession(null)
     queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'session' })
   }
@@ -88,7 +90,12 @@ function Frame({ session, current, onSignOut }: { session: Session; current: str
           { key: 'signOut', icon: <LogOut size={16} />, label: t('nav.signOut'), onClick: confirmSignOut },
         ],
       }}
-      tools={<LanguageMenu />}
+      tools={
+        <>
+          <LanguageMenu />
+          {session.switcher && <AppSwitcher {...session.switcher} />}
+        </>
+      }
     >
       <Outlet />
     </Shell>

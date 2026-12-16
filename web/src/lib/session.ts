@@ -1,5 +1,5 @@
-import { QueryCache, QueryClient, useQuery } from '@tanstack/react-query'
-import { api, ApiError, type Session } from './api.ts'
+import { MutationCache, QueryCache, QueryClient, useQuery } from '@tanstack/react-query'
+import { api, ApiError, type OIDC, type Session } from './api.ts'
 
 const sessionKey = ['session']
 
@@ -17,6 +17,12 @@ export const queryClient = new QueryClient({
     // 登录凭证失效时回到登录页，登录后返回当前页面
     onError: (error) => {
       if (unauthorized(error)) setSession(null)
+    },
+  }),
+  mutationCache: new MutationCache({
+    // 启用 OpenID Connect 登录时，写操作遇到登录凭证失效同样回到登录页
+    onError: (error, _variables, _result, _mutation, { client }) => {
+      if (unauthorized(error) && client.getQueryData<Session | null>(sessionKey)?.single_sign_on) setSession(null)
     },
   }),
 })
@@ -37,4 +43,9 @@ export function useSession() {
       }),
     staleTime: Infinity,
   })
+}
+
+// 登录页的 OpenID Connect 配置，没有启用时为 `null`
+export function useOIDC() {
+  return useQuery({ queryKey: ['oidc'], queryFn: async () => (await api<{ oidc: OIDC | null }>('/oidc')).oidc })
 }
