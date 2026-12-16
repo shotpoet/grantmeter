@@ -50,8 +50,7 @@ export default function Login() {
       </div>
       <section className="admin-login-box">
         <div className="admin-wordmark">
-          <Logo size={32} className="admin-logo" />
-          <span>ShotPoet</span>
+          <Logo size={44} />
         </div>
         <h1>{t('signIn.title')}</h1>
         <Form<Credentials> layout="vertical" requiredMark={false} onFinish={(credentials) => signIn.mutate(credentials)} onValuesChange={() => signIn.reset()}>
