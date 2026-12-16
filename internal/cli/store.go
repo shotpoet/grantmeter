@@ -29,6 +29,8 @@ var storeMutex sync.Mutex
 type administrator struct {
 	Email        string `json:"email"`
 	PasswordHash string `json:"password_hash"`
+	// OIDC 是绑定的 OpenID Connect 身份，没有绑定时为 nil
+	OIDC *oidcIdentity `json:"oidc,omitempty"`
 }
 
 // accountFile 是保存全部账户与后台管理员的配置文件

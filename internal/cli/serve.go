@@ -84,6 +84,13 @@ func serve(ctx context.Context) (err error) {
 
 	cache := &statusCache{entries: map[string]cachedStatus{}}
 
+	var admin *adminServer
+
+	admin, err = newAdminServer(cache)
+	if err != nil {
+		return
+	}
+
 	apiMux := http.NewServeMux()
 	apiMux.HandleFunc("GET /v1/dashboard/billing/credit_grants", cache.handleCreditGrants)
 	apiMux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
@@ -92,7 +99,7 @@ func serve(ctx context.Context) (err error) {
 
 	servers := []*http.Server{
 		{Addr: listenAddress(), Handler: apiMux, ReadHeaderTimeout: 10 * time.Second},
-		{Addr: adminListenAddress(), Handler: newAdminServer(cache).handler(), ReadHeaderTimeout: 10 * time.Second},
+		{Addr: adminListenAddress(), Handler: admin.handler(), ReadHeaderTimeout: 10 * time.Second},
 	}
 
 	log.Printf("grantmeter %s", Version)

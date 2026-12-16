@@ -33,7 +33,19 @@ Environment:
   GRANTMETER_CONFIG         Accounts file, default ~/.config/grantmeter/accounts.json
   GRANTMETER_LISTEN         Listen address of the balance API, default :2920
   GRANTMETER_ADMIN_LISTEN   Listen address of the admin dashboard, default :2921
-  GRANTMETER_ADMIN_BASE     URL path the dashboard is served under, default /`
+  GRANTMETER_ADMIN_BASE     URL path the dashboard is served under, default /
+
+Single sign-on with OpenID Connect, off without a client ID:
+  GRANTMETER_OIDC_CLIENT_ID          Client ID
+  GRANTMETER_OIDC_CLIENT_SECRET      Client secret
+  GRANTMETER_OIDC_ISSUER             Issuer URL of the provider
+  GRANTMETER_ADMIN_URL               Public URL of the dashboard; the redirect URL is this plus /api/oidc/callback
+  GRANTMETER_OIDC_NAME               Label of the sign-in button, default Single sign-on
+  GRANTMETER_OIDC_EMERGENCY_ADMINS   Emails that can still sign in with a password, separated by commas
+
+App switcher in the dashboard header, off without a script:
+  GRANTMETER_SWITCHER_SCRIPT    URL of the script
+  GRANTMETER_SWITCHER_ELEMENT   Custom element the script defines, default app-switcher`
 
 // timeLayout 是终端输出的时间格式，按本机时区显示并带时区偏移
 const timeLayout = "2006-01-02 15:04:05 -07:00"

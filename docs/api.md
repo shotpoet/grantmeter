@@ -157,12 +157,15 @@ An account whose balance cannot be computed has only `id`, `name`, `organization
 
 The dashboard uses these endpoints. Paths are relative to `GRANTMETER_ADMIN_BASE`. Request and response bodies are JSON, and errors have the same shape as above.
 
-Signing in sets a session cookie, which every endpoint except sign-in, sign-out and [all balances](#all-balances) requires. Every `POST` and `PUT` request with a body, and every `DELETE` request, must carry an `X-Requested-With` header with any value.
+Signing in sets a session cookie, which every endpoint except sign-in, sign-out, the `/api/oidc` endpoints and [all balances](#all-balances) requires. Every `POST` and `PUT` request with a body, and every `DELETE` request, must carry an `X-Requested-With` header with any value.
 
 | Request | Body | Result |
 | --- | --- | --- |
 | `POST /api/login` | `email`, `password` | Signs in |
 | `POST /api/logout` | | Signs out |
+| `GET /api/oidc` | | `oidc`: `name` of the sign-in button (empty for the default label), or `null` when [single sign-on](../README.md#single-sign-on) is off |
+| `GET /api/oidc/login` | | Redirects to the OpenID Connect provider. `?redirect=/settings` sets the dashboard page to return to |
+| `GET /api/oidc/callback` | | The redirect URL registered at the provider. Signs in and redirects to the dashboard |
 | `GET /api/session` | | The signed-in administrator |
 | `PUT /api/profile` | `email`, `current_password`, `new_password` (empty keeps the password) | Updates the administrator |
 | `GET /api/accounts` | | `accounts`: every account with its balance. `?refresh=1` skips the cache |
@@ -173,5 +176,31 @@ Signing in sets a session cookie, which every endpoint except sign-in, sign-out 
 | `GET /api/api-key` | | `api_key`: `hint` (last four characters) and `created_at` of the Admin API Key, or `null` |
 | `POST /api/api-key` | | Generates a new key; returns `key`, `hint` and `created_at` |
 | `DELETE /api/api-key` | | Revokes the key |
+
+Signing in with a password, `GET /api/session` and `PUT /api/profile` return the administrator:
+
+| Field | Meaning |
+| --- | --- |
+| `email` | Email of the administrator |
+| `version` | Version of grantmeter |
+| `single_sign_on` | `true` when single sign-on is on, otherwise absent |
+| `emergency` | `true` when the administrator can sign in with a password while single sign-on is on, otherwise absent |
+| `switcher` | `script` and `element` of the [app switcher](../README.md#app-switcher), absent when there is none |
+
+While single sign-on is on:
+
+- `POST /api/login` answers 401 to everyone but the emergency administrators, with the same message as for a wrong password.
+- `PUT /api/profile` answers 403 to everyone but the emergency administrators, and to a changed `email`.
+- A failed sign-in redirects to `/sign-in?error=<code>`. The reason is in the server log.
+
+| Code | Cause |
+| --- | --- |
+| `denied` | The sign-in was cancelled or declined at the provider |
+| `expired` | The callback does not match a sign-in started in this browser in the last 10 minutes |
+| `forbidden` | No administrator matches the identity |
+| `unavailable` | The discovery document or the signing keys of the provider could not be read |
+| `failed` | Any other failure, such as an ID token that fails verification |
+
+The `/api/oidc/login` and `/api/oidc/callback` endpoints answer 404 when single sign-on is off.
 
 An account has `id`, `name`, `organization_id`, `key_hint` (last four characters of the Admin Key) and `calibrated`. A calibrated account also has the balance fields listed under [JSON fields](../README.md#json-fields), or `error` when the balance could not be computed.

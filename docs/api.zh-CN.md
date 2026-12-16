@@ -157,12 +157,15 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
 
 后台界面使用以下接口。路径相对于 `GRANTMETER_ADMIN_BASE`，请求体与响应体均为 JSON，错误响应结构同上。
 
-登录后下发会话 Cookie，除登录、退出与[全部账户余额](#全部账户余额)外的接口都需要它。带请求体的 `POST`、`PUT` 请求以及 `DELETE` 请求须带 `X-Requested-With` 请求头，值任意。
+登录后下发会话 Cookie，除登录、退出、`/api/oidc` 下的接口与[全部账户余额](#全部账户余额)外的接口都需要它。带请求体的 `POST`、`PUT` 请求以及 `DELETE` 请求须带 `X-Requested-With` 请求头，值任意。
 
 | 请求 | 请求体 | 结果 |
 | --- | --- | --- |
 | `POST /api/login` | `email`、`password` | 登录 |
 | `POST /api/logout` | | 退出登录 |
+| `GET /api/oidc` | | `oidc`：登录按钮的文字 `name`（为空时用默认文字），没有启用[单点登录](../README.zh-CN.md#单点登录)时为 `null` |
+| `GET /api/oidc/login` | | 跳转到 OpenID Connect 提供方，`?redirect=/settings` 指定登录后回到的后台页面 |
+| `GET /api/oidc/callback` | | 在提供方登记的回调地址，完成登录并跳转到后台 |
 | `GET /api/session` | | 当前登录的管理员 |
 | `PUT /api/profile` | `email`、`current_password`、`new_password`（留空则不改密码） | 修改管理员资料 |
 | `GET /api/accounts` | | `accounts`：全部账户及其余额。带 `?refresh=1` 时不用缓存 |
@@ -173,5 +176,31 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
 | `GET /api/api-key` | | `api_key`：当前 Admin API Key 的 `hint`（末四位）与 `created_at`，没有时为 `null` |
 | `POST /api/api-key` | | 生成新密钥，返回 `key`、`hint` 与 `created_at` |
 | `DELETE /api/api-key` | | 吊销密钥 |
+
+密码登录、`GET /api/session` 与 `PUT /api/profile` 返回管理员：
+
+| 字段 | 含义 |
+| --- | --- |
+| `email` | 管理员的邮箱 |
+| `version` | grantmeter 的版本 |
+| `single_sign_on` | 启用单点登录时为 `true`，否则没有该字段 |
+| `emergency` | 启用单点登录后该管理员仍可用密码登录时为 `true`，否则没有该字段 |
+| `switcher` | [应用切换器](../README.zh-CN.md#应用切换器)的 `script` 与 `element`，没有配置时没有该字段 |
+
+启用单点登录时：
+
+- `POST /api/login` 对应急管理员以外的请求返回 401，提示与密码错误相同
+- `PUT /api/profile` 对应急管理员以外的请求返回 403，修改 `email` 时同样返回 403
+- 登录失败时跳转到 `/sign-in?error=<代码>`，具体原因写入服务端日志
+
+| 代码 | 原因 |
+| --- | --- |
+| `denied` | 在提供方取消登录或被拒绝 |
+| `expired` | 回调与这个浏览器 10 分钟内发起的登录不对应 |
+| `forbidden` | 没有与该身份对应的管理员 |
+| `unavailable` | 无法读取提供方的发现文档或签名公钥 |
+| `failed` | 其他失败，例如 ID Token 没有通过核对 |
+
+没有启用单点登录时，`/api/oidc/login` 与 `/api/oidc/callback` 返回 404。
 
 账户包含 `id`、`name`、`organization_id`、`key_hint`（Admin Key 末四位）与 `calibrated`。已校准的账户另有 [JSON 字段](../README.zh-CN.md#json-字段) 里的额度字段，无法算出余额时为 `error`。

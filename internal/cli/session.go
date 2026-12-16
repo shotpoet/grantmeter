@@ -24,11 +24,32 @@ const minPasswordLength = 8
 // sessionCookie 是后台登录凭证的 Cookie 名称
 const sessionCookie = "grantmeter_session"
 
-// sessionLifetime 是登录凭证的有效期
+// sessionLifetime 是密码登录的有效期
 const sessionLifetime = 7 * 24 * time.Hour
+
+// oidcSessionLifetime 是经 OpenID Connect 登录的有效期
+const oidcSessionLifetime = 12 * time.Hour
+
+// unusablePasswordHash 是任何密码都不匹配的摘要，账户不能用密码登录时用它核对，响应时间与密码错误一致
+const unusablePasswordHash = "pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 
 // errNotSignedIn 表示请求没有带有效的登录凭证
 var errNotSignedIn = errors.New("not signed in")
+
+// signInMethod 是建立会话的登录方式
+type signInMethod string
+
+const (
+	methodPassword signInMethod = "password"
+	methodOIDC     signInMethod = "oidc"
+)
+
+// session 是一次登录：管理员、登录方式与到期时刻
+type session struct {
+	administrator administrator
+	method        signInMethod
+	expiresAt     time.Time
+}
 
 // maxLoginFailures 次连续失败后，同一来源在 loginBlockDuration 内不能再尝试登录
 const (
@@ -123,23 +144,43 @@ func verifyPassword(encoded string, password string) bool {
 	return subtle.ConstantTimeCompare(key, expected) == 1
 }
 
-// signSession 生成登录凭证：邮箱、过期时刻与签名。签名密钥含密码摘要，改密码后原有凭证随之失效
-func signSession(secret string, administrator administrator, expiresAt time.Time) string {
-	expiry := strconv.FormatInt(expiresAt.Unix(), 10)
-	mac := hmac.New(sha256.New, []byte(secret+"\x00"+administrator.PasswordHash))
-	mac.Write([]byte(administrator.Email + "\n" + expiry))
+// signSession 生成登录凭证：邮箱、过期时刻与签名，经 OpenID Connect 登录的另带登录方式。
+// 签名密钥含密码摘要，改密码后原有凭证随之失效；经 OpenID Connect 登录的签名还含绑定的身份，解除绑定后失效
+func signSession(secret string, current session) string {
+	email := current.administrator.Email
+	expiry := strconv.FormatInt(current.expiresAt.Unix(), 10)
+	parts := []string{base64.RawURLEncoding.EncodeToString([]byte(email)), expiry}
+	payload := []string{email, expiry}
 
-	return strings.Join([]string{
-		base64.RawURLEncoding.EncodeToString([]byte(administrator.Email)),
-		expiry,
-		base64.RawURLEncoding.EncodeToString(mac.Sum(nil)),
-	}, ".")
+	if identity := current.administrator.OIDC; current.method == methodOIDC && identity != nil {
+		parts = append(parts, string(methodOIDC))
+		payload = append(
+			payload,
+			string(methodOIDC),
+			identity.Issuer,
+			identity.Subject,
+		)
+	}
+
+	mac := hmac.New(sha256.New, []byte(secret+"\x00"+current.administrator.PasswordHash))
+	mac.Write([]byte(strings.Join(payload, "\n")))
+
+	return strings.Join(append(parts, base64.RawURLEncoding.EncodeToString(mac.Sum(nil))), ".")
 }
 
-// sessionAdministrator 核对登录凭证并返回对应的管理员
-func (f *accountFile) sessionAdministrator(value string, now time.Time) (current *administrator, err error) {
+// verifySession 核对登录凭证并返回对应的会话
+func (f *accountFile) verifySession(value string, now time.Time) (current session, err error) {
 	parts := strings.Split(value, ".")
-	if len(parts) != 3 || f.SessionSecret == "" {
+	method := methodPassword
+
+	if len(parts) == 4 && parts[2] == string(methodOIDC) {
+		method = methodOIDC
+	} else if len(parts) != 3 {
+		err = errNotSignedIn
+		return
+	}
+
+	if f.SessionSecret == "" {
 		err = errNotSignedIn
 		return
 	}
@@ -166,13 +207,13 @@ func (f *accountFile) sessionAdministrator(value string, now time.Time) (current
 		return
 	}
 
-	expected := signSession(f.SessionSecret, *found, time.Unix(expiry, 0))
-	if subtle.ConstantTimeCompare([]byte(expected), []byte(value)) != 1 {
+	verified := session{administrator: *found, method: method, expiresAt: time.Unix(expiry, 0)}
+	if subtle.ConstantTimeCompare([]byte(signSession(f.SessionSecret, verified)), []byte(value)) != 1 {
 		err = errNotSignedIn
 		return
 	}
 
-	current = found
+	current = verified
 
 	return
 }
