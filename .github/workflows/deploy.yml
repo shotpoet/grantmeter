@@ -8,6 +8,11 @@ on:
       - '**.md'
       - 'docs/**'
   workflow_dispatch:
+    inputs:
+      build_only:
+        description: 'Build without pushing the image or deploying'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,8 +27,9 @@ env:
 
 jobs:
   build:
-    name: Build and push image
-    runs-on: ubuntu-latest
+    name: Build the application image
+    if: github.ref == 'refs/heads/master'
+    runs-on: [self-hosted, Linux, X64, grantmeter-build]
     permissions:
       contents: read
       packages: write
@@ -31,31 +37,55 @@ jobs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
+      - name: Mask runner details
+        run: |
+          echo "::add-mask::${RUNNER_TEMP%/_work/_temp}"
+          echo "::add-mask::$DOCKER_HOST"
+          echo "::add-mask::$https_proxy"
+          echo "::add-mask::$(docker info --format '{{.Name}}')"
+
       - name: Checkout code
         uses: actions/checkout@v7.0.1
+        with:
+          clean: false
+          persist-credentials: false
 
-      # 版本号是构建日期加短 sha，日期按 UTC，由 grantmeter version 输出
+      - name: Prepare local caches
+        run: |
+          git clean -ffdx -e /web/node_modules/
+          {
+            echo "GOCACHE=$RUNNER_TOOL_CACHE/go-build"
+            echo "PNPM_HOME=$RUNNER_TOOL_CACHE/pnpm"
+            echo "npm_config_cache=$RUNNER_TOOL_CACHE/npm"
+            echo "DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/docker.XXXXXX")"
+            echo "BUILDX_CONFIG=$RUNNER_TOOL_CACHE/buildx"
+            echo "BUILD_PROXY=${https_proxy:-}"
+          } >> "$GITHUB_ENV"
+
       - name: Compute version
         id: version
         run: echo "version=$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6.1.1
-        with:
-          package_json_file: web/package.json
 
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
         with:
           node-version: '26'
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          package-manager-cache: false
+
+      - name: Set up pnpm
+        run: |
+          manager=$(jq -er .packageManager web/package.json)
+          prefix="$RUNNER_TOOL_CACHE/$manager"
+          if [[ ! -x "$prefix/bin/pnpm" ]]; then
+            npm install -g --prefix "$prefix" --no-fund --no-audit "$manager"
+          fi
+          echo "$prefix/bin" >> "$GITHUB_PATH"
 
       - name: Set up Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
-          cache-dependency-path: go.mod
+          cache: false
 
       - name: Build the web console
         run: make web
@@ -65,16 +95,33 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           CGO_ENABLED: '0'
         run: |
-          for arch in amd64 arm64; do
-            GOARCH="$arch" go build -trimpath -buildvcs=false \
+          build_binary() {
+            GOARCH="$1" go build -trimpath -buildvcs=false \
               -ldflags "-s -w -X github.com/shotpoet/grantmeter/internal/cli.Version=$VERSION" \
-              -o "bin/out/$arch/grantmeter" ./cmd/grantmeter
-          done
+              -o "bin/out/$1/grantmeter" ./cmd/grantmeter
+          }
+
+          build_binary amd64 &
+          amd64=$!
+          build_binary arm64 &
+          arm64=$!
+          status=0
+          wait "$amd64" || status=1
+          wait "$arm64" || status=1
+          exit "$status"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
+        with:
+          name: grantmeter
+          cleanup: false
+          cache-binary: false
+          driver-opts: |
+            env.http_proxy=${{ env.BUILD_PROXY }}
+            env.https_proxy=${{ env.BUILD_PROXY }}
 
       - name: Log in to GHCR
+        if: ${{ !inputs.build_only }}
         uses: docker/login-action@v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
@@ -91,13 +138,18 @@ jobs:
             type=raw,value=${{ steps.version.outputs.version }}
 
       # 用两种架构的二进制替代 `Dockerfile` 中的 `build` 阶段
-      - name: Build and push image
+      - name: Build the multi-platform image
         uses: docker/build-push-action@v7.4.0
+        env:
+          DOCKER_BUILD_SUMMARY: false
+          DOCKER_BUILD_RECORD_UPLOAD: false
         with:
+          builder: grantmeter
           context: .
           build-contexts: build=./bin
           platforms: linux/amd64,linux/arm64
-          push: true
+          push: ${{ !inputs.build_only }}
+          outputs: ${{ inputs.build_only && format('type=oci,dest={0}/grantmeter.tar', runner.temp) || '' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
@@ -105,7 +157,7 @@ jobs:
     name: Deploy to server
     needs: build
     # 只有把仓库变量 DEPLOY_ENABLED 设为 true 的仓库才部署，分叉仓库只构建镜像
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: vars.DEPLOY_ENABLED == 'true' && !inputs.build_only
     # 由目标机上的 self-hosted runner 在本机执行；部署目录在 production 环境的密钥里，该环境只允许 master 分支使用
     runs-on: [self-hosted, grantmeter]
     environment: production
