@@ -40,9 +40,16 @@ jobs:
       - name: Mask runner details
         run: |
           echo "::add-mask::${RUNNER_TEMP%/_work/_temp}"
-          echo "::add-mask::$DOCKER_HOST"
-          echo "::add-mask::$https_proxy"
-          echo "::add-mask::$(docker info --format '{{.Name}}')"
+          if [[ -n "${DOCKER_HOST:-}" ]]; then
+            echo "::add-mask::$DOCKER_HOST"
+          fi
+          if [[ -n "${BUILD_PROXY:-}" ]]; then
+            echo "::add-mask::$BUILD_PROXY"
+            echo "http_proxy=$BUILD_PROXY" >> "$GITHUB_ENV"
+            echo "https_proxy=$BUILD_PROXY" >> "$GITHUB_ENV"
+          fi
+          host=$(docker info --format '{{.Name}}')
+          echo "::add-mask::$host"
 
       - name: Checkout code
         uses: actions/checkout@v7.0.1
