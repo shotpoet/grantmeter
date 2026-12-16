@@ -42,6 +42,7 @@ jobs:
           echo "::add-mask::${RUNNER_TEMP%/_work/_temp}"
           if [[ -n "${DOCKER_HOST:-}" ]]; then
             echo "::add-mask::$DOCKER_HOST"
+            echo "::add-mask::/run/user/$(id -u)"
           fi
           if [[ -n "${BUILD_PROXY:-}" ]]; then
             echo "::add-mask::$BUILD_PROXY"
