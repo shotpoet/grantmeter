@@ -216,7 +216,7 @@ location /grantmeter/ {
 
 密码以 PBKDF2-SHA256 摘要保存。登录有效期 7 天，修改密码后原有登录随即失效。同一来源连续登录失败 5 次后须等待 5 分钟。
 
-后台界面基于 [shadcn-admin](https://github.com/satnaing/shadcn-admin) 构建。
+后台界面是 `web/` 中的 React 应用，使用 [Ant Design](https://ant.design) 与 [HeroUI](https://heroui.com)，构建后嵌入二进制。
 
 ## JSON 字段
 

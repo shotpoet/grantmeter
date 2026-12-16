@@ -1,0 +1,56 @@
+/* 连字符取系统字体，等宽数字下保持原宽度 */
+@font-face {
+  font-family: "Admin Hyphen";
+  src: local("Helvetica Neue"), local("HelveticaNeue"), local("Segoe UI"), local("Roboto"), local("Arial");
+  unicode-range: U+2D;
+}
+
+@theme inline {
+  --font-sans: "Admin Hyphen", "Inter Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --color-primary: var(--primary);
+  --color-card: var(--card);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-brand: var(--brand);
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+}
+
+/* 颜色、阴影与按钮材质由 `palette.ts` 写入根节点；这里是圆角、尺寸与动效 */
+:root {
+  color-scheme: light;
+  --corner-shape: superellipse(1.5);
+  --radius: 12px;
+  --control-radius: 12px;
+  --control-radius-sm: 10px;
+  --control-radius-lg: 14px;
+  --panel-radius: 18px;
+  --dialog-radius: 20px;
+  --button-radius: var(--control-radius);
+  --field-radius: var(--control-radius);
+  --field-border-width: 1px;
+  --duration-fast: 160ms;
+  --duration-standard: 240ms;
+  --duration-considered: 320ms;
+  --ease-standard: cubic-bezier(.2, .8, .2, 1);
+  --ease-enter: cubic-bezier(.2, .8, .2, 1);
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);
+  --ease-release: cubic-bezier(.25, 1.25, .45, 1);
+  --ease-spring: cubic-bezier(.3, 1.3, .5, 1);
+  --control-transition: color, background-color, border-color, box-shadow, opacity;
+  background: var(--background);
+  font-family: var(--ant-font-family, system-ui, sans-serif);
+  accent-color: var(--primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
+::selection {
+  background: var(--brand-soft);
+  color: var(--foreground);
+}

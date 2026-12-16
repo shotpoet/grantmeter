@@ -1,0 +1,145 @@
+@layer components {
+  .ant-picker-cell-in-view.ant-picker-cell-today .ant-picker-cell-inner::before {
+    border-radius: inherit;
+  }
+
+  .ant-picker-cell-in-view:is(.ant-picker-cell-selected, .ant-picker-cell-range-start, .ant-picker-cell-range-end) .ant-picker-cell-inner {
+    color: var(--primary-foreground);
+  }
+
+  .ant-picker-presets li:hover {
+    color: var(--primary-text);
+    background: var(--sidebar-accent);
+  }
+
+  .ant-picker-panel-container {
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .ant-picker-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--popover);
+  }
+
+  /* 窄屏的双月日历纵向排列，快捷范围与月份共用一个滚动区 */
+  @media (max-width: 860px) {
+    .ant-picker-range-arrow {
+      display: none;
+    }
+
+    .ant-picker-range-wrapper {
+      width: var(--picker-width);
+      padding: 0;
+    }
+
+    .ant-picker-range-wrapper .ant-picker-panel-container {
+      width: 100%;
+      max-height: min(72dvh, 640px);
+    }
+
+    .ant-picker-range-wrapper .ant-picker-panel-layout,
+    .ant-picker-panels {
+      flex-direction: column;
+    }
+
+    .ant-picker-presets {
+      min-width: 0;
+      max-width: none;
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ant-picker-presets ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      height: auto;
+    }
+
+    .ant-picker-presets li {
+      flex: auto;
+      margin: 0;
+      padding: 5px 6px;
+      background: var(--fill-neutral);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    /* 组件使用行内样式定位，窄屏弹层固定在可视区域内 */
+    .ant-picker-dropdown {
+      --picker-width: min(360px, 100dvw - 32px);
+      position: fixed;
+      inset: auto 0 max(12px, env(safe-area-inset-bottom)) !important;
+      width: var(--picker-width);
+      min-width: 0 !important;
+      margin-inline: auto;
+    }
+
+    .ant-picker-panel-container {
+      width: 100%;
+      max-height: 78dvh;
+      box-shadow: 0 0 0 1px var(--input), var(--floating-shadow);
+    }
+
+    .ant-picker-panel-layout,
+    .ant-picker-panel-layout > *,
+    .ant-picker-panel,
+    .ant-picker-datetime-panel,
+    .ant-picker-datetime-panel .ant-picker-time-panel,
+    .ant-picker-date-panel,
+    .ant-picker-month-panel,
+    .ant-picker-year-panel,
+    .ant-picker-decade-panel {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .ant-picker-datetime-panel {
+      flex-direction: column;
+    }
+
+    .ant-picker-datetime-panel .ant-picker-time-panel {
+      border-inline-start: 0;
+      border-block-start: 1px solid var(--border);
+    }
+
+    .ant-picker-time-panel .ant-picker-header {
+      min-height: 32px;
+      line-height: 32px;
+    }
+
+    .admin-utc-picker .ant-picker-time-panel .ant-picker-header-view::before {
+      content: 'UTC';
+      margin-inline-end: 6px;
+      color: var(--muted-foreground);
+      font-size: 13px;
+    }
+
+    .ant-picker-time-panel .ant-picker-content {
+      height: clamp(92px, 16dvh, 144px);
+    }
+
+    .ant-picker-time-panel-column {
+      flex: 1;
+      overscroll-behavior: contain;
+    }
+
+    .ant-picker-time-panel-cell-inner {
+      width: calc(100% - 8px);
+      padding: 0;
+      text-align: center;
+    }
+
+    .ant-picker-date-panel .ant-picker-body {
+      padding: 6px 8px;
+    }
+
+    .ant-picker-cell {
+      padding-block: 3px;
+    }
+  }
+}

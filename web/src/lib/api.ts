@@ -1,19 +1,14 @@
-import axios, { AxiosError } from 'axios'
+import { text } from './i18n.ts'
 
-/** 后台所在的 URL 路径前缀，取自入口页的 <base>，在根路径下为空串 */
+// 后台所在的 URL 路径前缀，取自入口页的 `<base>`，在根路径下为空串
 export const basePath = new URL(document.baseURI).pathname.replace(/\/$/, '')
-
-export const api = axios.create({
-  baseURL: `${basePath}/api`,
-  headers: { 'X-Requested-With': 'grantmeter' },
-})
 
 export type Session = {
   email: string
   version: string
 }
 
-/** 一个 OpenAI 账户及其当前赠金周期的额度，未校准或计算失败时没有额度字段 */
+// 一个 OpenAI 账户及其当前赠金周期的额度，未校准或计算失败时没有额度字段
 export type Account = {
   id: string
   name: string
@@ -33,7 +28,7 @@ export type Account = {
   error?: string
 }
 
-/** Admin API Key 的信息，不含完整密钥 */
+// Admin API Key 的信息，不含完整密钥
 export type APIKey = {
   hint: string
   created_at: string
@@ -45,12 +40,38 @@ export type SyncResult = {
   page_used: number
 }
 
-/** 取接口返回的失败原因，没有时取请求本身的错误信息 */
-export function errorMessage(error: unknown): string {
-  if (error instanceof AxiosError) {
-    const message = error.response?.data?.error?.message
-    if (typeof message === 'string' && message.length > 0) return message
-    return error.message
+// 接口错误，`status` 为 0 表示无法连接服务
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
   }
-  return error instanceof Error ? error.message : String(error)
+}
+
+type RequestOptions = {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  body?: unknown
+}
+
+// 调用后端接口：请求体按 JSON 发送，失败时抛出 `ApiError`，带上接口返回的原因
+export async function api<T>(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<T> {
+  const headers: Record<string, string> = { 'X-Requested-With': 'grantmeter' }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  let response: Response
+  try {
+    response = await fetch(`${basePath}/api${path}`, { method, headers, body: JSON.stringify(body) })
+  } catch {
+    throw new ApiError(0, text('error.network'))
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    const message = data?.error?.message
+    throw new ApiError(response.status, typeof message === 'string' && message ? message : text('error.request', { status: response.status }))
+  }
+
+  return response.json()
 }

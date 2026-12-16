@@ -1,0 +1,164 @@
+@keyframes admin-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes admin-zoom {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes admin-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes admin-dialog-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(4px) scale(0.98); }
+}
+
+@keyframes admin-toast-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes admin-spin {
+  to { transform: rotate(1turn); }
+}
+
+@layer components {
+  /* 表单和浮层都使用同一套焦点样式，输入框的焦点由外框显示 */
+  :where(button, a[href], summary, [role='button'], [role='tab'], [role='menuitem'], [tabindex='0']):focus-visible:not(
+    .ant-select, .ant-picker, .ant-input-number, .ant-input, .ant-input-affix-wrapper, .ant-input-number-input, .ant-select-input, [role='dialog']
+  ) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  :is(.ant-table-cell, .ant-tabs-nav, .ant-segmented, .ant-radio-group) :is(button, a, [role='tab']):focus-visible {
+    border-radius: var(--ant-border-radius-sm);
+    outline-offset: -2px;
+  }
+
+  :is(.ant-switch, .ant-checkbox, .ant-radio, .ant-segmented-item, .ant-radio-button-wrapper):has(input:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .admin-detail-metric-link,
+  .admin-data-note summary,
+  .ant-table-cell button:not(.ant-switch),
+  .ant-table-cell a,
+  .ant-pagination-item,
+  .ant-pagination-item-link,
+  .ant-picker-cell-inner,
+  .ant-picker-presets li,
+  .ant-select-item,
+  .ant-dropdown-menu-item,
+  .ant-input-outlined,
+  .ant-input-number-outlined,
+  .ant-select-outlined,
+  .ant-picker-outlined,
+  .ant-radio-button-wrapper,
+  .ant-segmented-item,
+  .ant-checkbox,
+  .ant-radio,
+  .ant-switch,
+  .ant-upload-drag,
+  .ant-drawer-close,
+  .ant-modal-close,
+  .ant-typography-copy,
+  .ant-input-password-icon {
+    transition-property: var(--control-transition);
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  .admin-content { animation: admin-enter 180ms var(--ease-enter); }
+
+
+  .ant-collapse-expand-icon .lucide,
+  .admin-data-note summary::before,
+  .ant-select-suffix .lucide-chevron-down {
+    transition: rotate var(--duration-fast) var(--ease-standard);
+  }
+
+  .ant-select-open .ant-select-suffix .lucide-chevron-down {
+    rotate: 180deg;
+  }
+
+  .admin-spinner {
+    animation: admin-spin 850ms linear infinite;
+    transform-origin: center;
+  }
+
+  .ant-spin .admin-spinner {
+    width: 1em;
+    height: 1em;
+  }
+
+  /* 仅改变内容的透明度和缩放，定位交给浮层本身 */
+  .ant-modal:is(.ant-zoom-enter-active, .ant-zoom-appear-active) {
+    animation: admin-dialog-in 240ms cubic-bezier(0.2, 0.9, 0.25, 1.02) both;
+  }
+
+  .ant-modal.ant-zoom-leave-active {
+    animation: admin-dialog-out 150ms ease-in both;
+  }
+
+  .ant-popover:is(.ant-zoom-big-enter-active, .ant-zoom-big-appear-active) {
+    animation: admin-zoom 160ms var(--ease-enter) both;
+  }
+
+  .ant-popover.ant-zoom-big-leave-active {
+    animation: admin-zoom 120ms ease-in reverse both;
+  }
+
+  .ant-message-notice:is(.ant-message-move-up-enter-active, .ant-message-move-up-appear-active) {
+    animation: admin-toast-in 300ms var(--ease-spring) both;
+  }
+
+  .ant-drawer :is([class*='-panel-motion-'], [class*='-mask-motion-']):is([class*='-enter-active'], [class*='-appear-active']) {
+    transition-property: transform, opacity;
+    transition-duration: var(--duration-considered);
+    transition-timing-function: var(--ease-enter);
+  }
+
+  .ant-drawer :is([class*='-panel-motion-'], [class*='-mask-motion-'])[class*='-leave-active'] {
+    transition-property: transform, opacity;
+    transition-duration: 220ms;
+    transition-timing-function: ease-in;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .admin-overview-row-value svg {
+      transition: translate var(--duration-fast) var(--ease-standard);
+    }
+
+    a.admin-overview-row:hover .admin-overview-row-value svg {
+      translate: 2px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.ant-checkbox, .ant-radio):not([class*='-disabled']) { transition: scale 220ms var(--ease-spring); }
+    :is(.ant-checkbox, .ant-radio):not([class*='-disabled']):active {
+      scale: 0.9;
+      transition-duration: 90ms;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.ant-btn, .button, .admin-action-link):is(:active, [data-pressed=true]) { transform: none !important; }
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
