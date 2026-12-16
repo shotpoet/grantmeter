@@ -273,9 +273,7 @@ export function Shell({
 
   const brand = (
     <Link to={groups[0].children[0].key} aria-label={title} className="admin-wordmark" onClick={() => setMenuPath(undefined)}>
-      <Logo size={32} className="admin-logo" />
-      <span>ShotPoet</span>
-      <span className="admin-wordmark-label">{name}</span>
+      <Logo compact={desktop && collapsed} />
     </Link>
   )
   const accountMenu = account && <AccountMenu account={account} compact={!desktop || collapsed} />
