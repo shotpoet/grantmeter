@@ -24,6 +24,7 @@ export default function Settings() {
       <SettingsSection title={t('settings.account')} description={t(passwordEditable ? 'settings.accountDescription' : 'settings.accountSignedIn')}>
         <SettingsRow icon={<Mail size={18} />} title={t('settings.email')} detail={email}>
           {emailEditable && <Button onClick={() => setDialog('email')}>{t('settings.emailTitle')}</Button>}
+          {session?.directory && <span className="text-[13px] text-muted-foreground">{t('settings.emailManaged')}</span>}
         </SettingsRow>
         {passwordEditable && (
           <SettingsRow icon={<LockKeyhole size={18} />} title={t('settings.password')} detail="••••••••••••">

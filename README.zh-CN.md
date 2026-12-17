@@ -236,6 +236,7 @@ https://example.com/grantmeter/api/oidc/callback
 | `GRANTMETER_ADMIN_URL` | 后台的公开地址，例如 `https://example.com/grantmeter`，路径须与 `GRANTMETER_ADMIN_BASE` 一致 |
 | `GRANTMETER_OIDC_NAME` | 选填，登录按钮的文字，中文界面默认为「单点登录」，英文界面默认为 `Single sign-on` |
 | `GRANTMETER_OIDC_EMERGENCY_ADMINS` | 选填，仍可用密码登录的应急管理员邮箱，用逗号分隔 |
+| `GRANTMETER_OIDC_DIRECTORY` | 选填，提供方[用户目录](#用户目录)的地址，管理员的邮箱从中同步。须为 `https`，或本机的 `http` |
 
 - 只有已有的管理员可以登录，用 `grantmeter admin` 创建。首次登录时，提供方的 `email_verified` 为真且邮箱与管理员的相同（不区分大小写）即绑定该管理员。之后按绑定身份的签发方与 `sub` 登录，与提供方的邮箱无关
 - 登录页自动跳转到提供方，退出登录后或登录失败时改为显示按钮
@@ -259,6 +260,42 @@ https://example.com/grantmeter/api/oidc/callback
   ]
 }
 ```
+
+### 用户目录
+
+提供方可以提供一个列出该客户端账户的接口。把 `GRANTMETER_OIDC_DIRECTORY` 设为它的地址后，管理员与提供方的账户保持一致。任何提供方都可以实现这个接口。
+
+grantmeter 用 HTTP Basic 认证发出 `GET` 请求。与令牌端点相同，用户名与密码为客户端 ID 与客户端密钥，先各自做 URL 编码。响应的状态码为 200，响应体为以下 JSON：
+
+```json
+{
+  "users": [
+    {
+      "sub": "0123456789abcdef",
+      "email": "you@example.com",
+      "owner": true,
+      "enabled": true
+    }
+  ]
+}
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `sub` | 账户的 `sub`，与它的 ID Token 相同 |
+| `email` | 账户当前的邮箱，提供方没有开放邮箱时省略。管理员按这个邮箱绑定，因此它须属于该账户 |
+| `owner` | 提供方的所有者为 `true`，至多一个账户 |
+| `enabled` | 账户可以登录时为 `true` |
+
+其他字段忽略。`sub` 与邮箱须互不重复。请求不跟随重定向，响应体以 4 MiB 为上限。
+
+- 服务启动时、每分钟以及每次单点登录时读取用户目录。无法读取时管理员保持原样，单点登录失败
+- 已绑定账户的管理员，邮箱始终为该账户当前的邮箱。未绑定的管理员与邮箱相同的账户绑定。没有对应管理员的账户忽略，目录中没有的管理员保持原样
+- 新邮箱已被未绑定的管理员使用时，已绑定的管理员保留原来的邮箱，并在日志中记录警告。已绑定管理员的过时邮箱被其他管理员使用时，改为 `<sub>@stale.invalid`，直到同步到他自己的邮箱
+- 所有者固定是第一个管理员，在配置文件中以 `owner` 标记。没有对应的管理员时新建一个，不带密码。在文件中删除所有者或解除绑定后，下次同步时恢复
+- 设置了 `GRANTMETER_OIDC_EMERGENCY_ADMINS` 时，无论邮箱是什么，所有者也是应急管理员，用 `grantmeter admin` 设置密码。其他应急管理员以该变量中的邮箱为准，他们的邮箱变化后须更新该变量
+- `grantmeter admin` 只能为目录中可以登录的账户新建管理员，并直接绑定。执行该命令时的环境变量须与服务相同
+- 邮箱变化后，该管理员原有的登录失效
 
 ### 应用切换器
 

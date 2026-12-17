@@ -186,6 +186,7 @@ Signing in with a password, `GET /api/session` and `PUT /api/profile` return the
 | `version` | Version of grantmeter |
 | `single_sign_on` | `true` when single sign-on is on, otherwise absent |
 | `emergency` | `true` when the administrator can sign in with a password while single sign-on is on, otherwise absent |
+| `directory` | `true` when the email is synced from the [user directory](../README.md#user-directory) of the provider, otherwise absent |
 | `switcher` | `script` and `element` of the [app switcher](../README.md#app-switcher), absent when there is none |
 
 While single sign-on is on:
@@ -200,7 +201,7 @@ While single sign-on is on:
 | `expired` | The callback does not match a sign-in started in this browser in the last 10 minutes |
 | `forbidden` | No administrator matches the identity |
 | `unavailable` | The discovery document or the signing keys of the provider could not be read |
-| `failed` | Any other failure, such as an ID token that fails verification |
+| `failed` | Any other failure, such as an ID token that fails verification or a user directory that cannot be read |
 
 The `/api/oidc/login` and `/api/oidc/callback` endpoints answer 404 when single sign-on is off.
 

@@ -18,6 +18,7 @@ services:
       # GRANTMETER_OIDC_CLIENT_SECRET: ${GRANTMETER_OIDC_CLIENT_SECRET}
       # GRANTMETER_OIDC_NAME: Sign in with Example ID
       # GRANTMETER_OIDC_EMERGENCY_ADMINS: you@example.com
+      # GRANTMETER_OIDC_DIRECTORY: https://id.example.com/api/users
       # 在后台页头显示外部的应用切换器时启用以下两项
       # GRANTMETER_SWITCHER_SCRIPT: https://id.example.com/switcher.js
       # GRANTMETER_SWITCHER_ELEMENT: app-switcher

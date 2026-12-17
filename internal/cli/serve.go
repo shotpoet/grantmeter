@@ -100,6 +100,10 @@ func serve(ctx context.Context) (err error) {
 	log.Printf("grantmeter %s", Version)
 	log.Printf("balance API on %s, admin dashboard on %s", servers[0].Addr, servers[1].Addr)
 
+	if admin.oidc != nil && admin.oidc.directory != "" {
+		go admin.oidc.keepDirectorySynced(ctx)
+	}
+
 	failures := make(chan error, len(servers))
 
 	for _, server := range servers {

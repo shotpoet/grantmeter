@@ -42,6 +42,7 @@ Single sign-on with OpenID Connect, off without a client ID:
   GRANTMETER_ADMIN_URL               Public URL of the dashboard; the redirect URL is this plus /api/oidc/callback
   GRANTMETER_OIDC_NAME               Label of the sign-in button, default Single sign-on
   GRANTMETER_OIDC_EMERGENCY_ADMINS   Emails that can still sign in with a password, separated by commas
+  GRANTMETER_OIDC_DIRECTORY          URL of the provider's user directory; keeps administrator emails in sync
 
 App switcher in the dashboard header, off without a script:
   GRANTMETER_SWITCHER_SCRIPT    URL of the script
@@ -109,7 +110,7 @@ func Run(ctx context.Context, args []string) (err error) {
 	case "remove":
 		err = removeAccount(file, args)
 	case "admin":
-		err = resetAdministrator(file, args)
+		err = resetAdministrator(ctx, file, args)
 	default:
 		err = showStatus(ctx, file, args)
 	}
@@ -264,8 +265,9 @@ func removeAccount(file *accountFile, args []string) (err error) {
 	return
 }
 
-// resetAdministrator 新建后台管理员，或重置已有管理员的密码，并输出新生成的密码
-func resetAdministrator(file *accountFile, args []string) (err error) {
+// resetAdministrator 新建后台管理员，或重置已有管理员的密码，并输出新生成的密码。
+// 配置了用户目录时，新管理员须是目录中可以登录的账户，并直接绑定
+func resetAdministrator(ctx context.Context, file *accountFile, args []string) (err error) {
 	if len(args) != 1 || !strings.Contains(args[0], "@") {
 		err = errors.New("usage: grantmeter admin <email>")
 		return
@@ -282,6 +284,28 @@ func resetAdministrator(file *accountFile, args []string) (err error) {
 
 	action := "Reset the password of"
 	current := file.findAdministrator(args[0])
+
+	if current == nil && os.Getenv("GRANTMETER_OIDC_CLIENT_ID") != "" && os.Getenv(directoryVariable) != "" {
+		var provider *oidcProvider
+
+		provider, err = newOIDCProvider(adminBasePath())
+		if err != nil {
+			return
+		}
+
+		var created bool
+
+		file, created, err = provider.admit(ctx, args[0])
+		if err != nil {
+			return
+		}
+
+		if created {
+			action = "Created"
+		}
+
+		current = file.findAdministrator(args[0])
+	}
 
 	if current == nil {
 		action = "Created"

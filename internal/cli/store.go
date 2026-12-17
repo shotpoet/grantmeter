@@ -31,6 +31,8 @@ type administrator struct {
 	PasswordHash string `json:"password_hash"`
 	// OIDC 是绑定的 OpenID Connect 身份，没有绑定时为 nil
 	OIDC *oidcIdentity `json:"oidc,omitempty"`
+	// Owner 表示绑定的是用户目录中的所有者，这个管理员排在第一个
+	Owner bool `json:"owner,omitempty"`
 }
 
 // accountFile 是保存全部账户与后台管理员的配置文件
