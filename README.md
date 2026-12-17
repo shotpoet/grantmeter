@@ -236,6 +236,7 @@ Then set these variables for `grantmeter serve`:
 | `GRANTMETER_ADMIN_URL` | Public URL of the dashboard, such as `https://example.com/grantmeter`. Its path must match `GRANTMETER_ADMIN_BASE` |
 | `GRANTMETER_OIDC_NAME` | Optional. Label of the sign-in button, default `Single sign-on` |
 | `GRANTMETER_OIDC_EMERGENCY_ADMINS` | Optional. Emails of the administrators who can still sign in with a password, separated by commas |
+| `GRANTMETER_OIDC_DIRECTORY` | Optional. URL of the provider's [user directory](#user-directory), from which the emails of the administrators are synced. It must be `https`, or `http` on this host |
 
 - Only existing administrators can sign in; create them with `grantmeter admin`. The first sign-in links the administrator whose email equals the provider's email, ignoring case, provided that the provider sends `email_verified` as true. Later sign-ins go by the issuer and subject of the linked identity, whatever the email at the provider.
 - The sign-in page redirects to the provider automatically. After a sign-out or a failed sign-in it shows a button instead.
@@ -259,6 +260,42 @@ The linked identity is stored with the administrator in the [accounts file](#acc
   ]
 }
 ```
+
+### User directory
+
+A provider can offer an endpoint that lists the accounts of the client. With `GRANTMETER_OIDC_DIRECTORY` set to its URL, the administrators follow the accounts at the provider. Any provider can implement it.
+
+Grantmeter sends a `GET` request with HTTP Basic authentication. As at the token endpoint, the user name and the password are the client ID and the client secret, each URL-encoded first. The response has status 200 and this JSON body:
+
+```json
+{
+  "users": [
+    {
+      "sub": "0123456789abcdef",
+      "email": "you@example.com",
+      "owner": true,
+      "enabled": true
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `sub` | Subject of the account, the same as in its ID tokens |
+| `email` | Current email of the account. Left out when the provider does not share it. Grantmeter links administrators by this email, so it must belong to the account |
+| `owner` | `true` for the owner of the provider, at most one account |
+| `enabled` | `true` when the account can sign in |
+
+Other fields are ignored. Subjects and emails must be unique. Redirects are not followed, and the response is limited to 4 MiB.
+
+- The directory is read when the service starts, every minute and at every single sign-on. When it cannot be read, the administrators stay as they are, and a sign-in fails.
+- An administrator linked to an account always has its current email. An administrator who is not linked yet is linked to the account with the same email. Other accounts are ignored, and administrators who are not in the directory stay as they are.
+- When an administrator who is not linked already uses the new email, the linked administrator keeps the previous one, and the log has a warning. A linked administrator whose outdated email is taken over has `<sub>@stale.invalid` until their own email can be synced.
+- The owner is always the first administrator, marked with `owner` in the accounts file. Without a matching administrator, one is created without a password. If the owner is deleted or unlinked in the file, the next sync restores it.
+- With `GRANTMETER_OIDC_EMERGENCY_ADMINS` set, the owner is an emergency administrator too, whatever their email. Set the password with `grantmeter admin`. The other emergency administrators go by the emails in the variable, so update it when their emails change.
+- `grantmeter admin` creates an administrator only for an account in the directory that can sign in, and links it. Run the command with the same environment variables as the service.
+- A changed email ends the sessions of the administrator.
 
 ### App switcher
 

@@ -27,11 +27,14 @@ const oidcCallbackPath = "/api/oidc/callback"
 // oidcScope 是登录时申请的范围
 const oidcScope = "openid profile email"
 
+// directoryVariable 是用户目录地址的环境变量
+const directoryVariable = "GRANTMETER_OIDC_DIRECTORY"
+
 // oidcMetadataLifetime 是发现文档与签名公钥的缓存时长
 const oidcMetadataLifetime = time.Hour
 
 // maxOIDCResponseBytes 是提供方响应体的大小上限
-const maxOIDCResponseBytes = 1 << 20
+const maxOIDCResponseBytes = 4 << 20
 
 // oidcIdentity 是管理员绑定的 OpenID Connect 身份，issuer 与 subject 合起来唯一
 type oidcIdentity struct {
@@ -50,7 +53,12 @@ type oidcProvider struct {
 	redirectURL string
 	// emergencyEmails 是仍可用密码登录的管理员
 	emergencyEmails []string
-	client          *http.Client
+	// directory 是用户目录的地址，没有配置时为空
+	directory string
+	client    *http.Client
+
+	// directoryMutex 让用户目录的同步依次进行
+	directoryMutex sync.Mutex
 
 	mutex             sync.Mutex
 	metadata          oidcMetadata
@@ -108,6 +116,7 @@ func newOIDCProvider(basePath string) (provider *oidcProvider, err error) {
 		clientID:     clientID,
 		clientSecret: os.Getenv("GRANTMETER_OIDC_CLIENT_SECRET"),
 		name:         strings.TrimSpace(os.Getenv("GRANTMETER_OIDC_NAME")),
+		directory:    os.Getenv(directoryVariable),
 		client:       &http.Client{Timeout: 10 * time.Second},
 	}
 
@@ -120,6 +129,14 @@ func newOIDCProvider(basePath string) (provider *oidcProvider, err error) {
 	if err != nil {
 		err = fmt.Errorf("GRANTMETER_OIDC_ISSUER: %w", err)
 		return
+	}
+
+	if configured.directory != "" {
+		err = checkSecureURL(configured.directory)
+		if err != nil {
+			err = fmt.Errorf("%s: %w", directoryVariable, err)
+			return
+		}
 	}
 
 	// 后台的公开地址，路径须与后台的路径前缀一致
@@ -171,10 +188,19 @@ func checkSecureURL(address string) (err error) {
 	return
 }
 
-// emergency 报告该邮箱的管理员是否仍可用密码登录
-func (p *oidcProvider) emergency(email string) bool {
+// emergency 报告管理员是否仍可用密码登录：邮箱在应急名单中，或配置了应急名单与用户目录时是目录中的所有者。
+// 没有设置过密码的管理员不可以
+func (p *oidcProvider) emergency(current administrator) bool {
+	if len(p.emergencyEmails) == 0 || current.PasswordHash == unusablePasswordHash {
+		return false
+	}
+
+	if p.directory != "" && current.Owner {
+		return true
+	}
+
 	return slices.ContainsFunc(p.emergencyEmails, func(allowed string) bool {
-		return strings.EqualFold(allowed, email)
+		return strings.EqualFold(allowed, current.Email)
 	})
 }
 
@@ -257,7 +283,7 @@ func (p *oidcProvider) exchange(ctx context.Context, code string, flow oidcFlow)
 
 	var tokens oidcTokens
 
-	err = p.fetch(request, &tokens)
+	err = fetchJSON(p.client, request, &tokens)
 	if err != nil {
 		return
 	}
@@ -301,7 +327,7 @@ func (p *oidcProvider) userinfo(ctx context.Context, endpoint string, accessToke
 
 	request.Header.Set("Authorization", "Bearer "+accessToken)
 
-	err = p.fetch(request, &claims)
+	err = fetchJSON(p.client, request, &claims)
 
 	return
 }
@@ -520,18 +546,18 @@ func (p *oidcProvider) get(ctx context.Context, address string, out any) (err er
 		return
 	}
 
-	err = p.fetch(request, out)
+	err = fetchJSON(p.client, request, out)
 
 	return
 }
 
-// fetch 发出请求并把响应解码到 out。失败原因只含状态码与 OAuth 错误字段，不含令牌与密钥
-func (p *oidcProvider) fetch(request *http.Request, out any) (err error) {
+// fetchJSON 发出请求并把响应解码到 out。失败原因只含状态码与 OAuth 错误字段，不含令牌与密钥
+func fetchJSON(client *http.Client, request *http.Request, out any) (err error) {
 	request.Header.Set("Accept", "application/json")
 
 	var response *http.Response
 
-	response, err = p.client.Do(request)
+	response, err = client.Do(request)
 	if err != nil {
 		return
 	}

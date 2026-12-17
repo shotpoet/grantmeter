@@ -53,17 +53,15 @@ type sessionView struct {
 	// SingleSignOn 表示启用了 OpenID Connect 登录
 	SingleSignOn bool `json:"single_sign_on,omitempty"`
 	// Emergency 表示启用 OpenID Connect 登录后该管理员仍可用密码登录
-	Emergency bool      `json:"emergency,omitempty"`
+	Emergency bool `json:"emergency,omitempty"`
+	// Directory 表示邮箱由提供方的用户目录同步
+	Directory bool      `json:"directory,omitempty"`
 	Switcher  *switcher `json:"switcher,omitempty"`
 }
 
 // newAdminServer 按环境变量确定路径前缀、OpenID Connect 登录与应用切换器，并准备界面的静态文件
 func newAdminServer(balances *balanceStore) (server *adminServer, err error) {
-	basePath := strings.TrimRight(os.Getenv("GRANTMETER_ADMIN_BASE"), "/")
-	if basePath != "" && !strings.HasPrefix(basePath, "/") {
-		basePath = "/" + basePath
-	}
-
+	basePath := adminBasePath()
 	configured := &adminServer{
 		balances: balances,
 		basePath: basePath,
@@ -101,6 +99,16 @@ func newAdminServer(balances *balanceStore) (server *adminServer, err error) {
 	server, err = configured, nil
 
 	return
+}
+
+// adminBasePath 取环境变量 GRANTMETER_ADMIN_BASE，返回后台所在的 URL 路径前缀，在根路径下为空
+func adminBasePath() string {
+	basePath := strings.TrimRight(os.Getenv("GRANTMETER_ADMIN_BASE"), "/")
+	if basePath != "" && !strings.HasPrefix(basePath, "/") {
+		basePath = "/" + basePath
+	}
+
+	return basePath
 }
 
 // handler 返回后台的全部路由，有路径前缀时只响应前缀之下的请求
@@ -200,7 +208,7 @@ func (s *adminServer) accepts(current session) bool {
 
 // passwordAllowed 报告管理员能否用密码登录：启用 OpenID Connect 登录后只有应急管理员可以
 func (s *adminServer) passwordAllowed(current administrator) bool {
-	return s.oidc == nil || s.oidc.emergency(current.Email)
+	return s.oidc == nil || s.oidc.emergency(current)
 }
 
 // handleLogin 核对邮箱与密码并下发登录凭证，同一来源连续失败过多时暂停登录。
@@ -281,7 +289,8 @@ func (s *adminServer) sessionView(current administrator) sessionView {
 		Email:        current.Email,
 		Version:      Version,
 		SingleSignOn: s.oidc != nil,
-		Emergency:    s.oidc != nil && s.oidc.emergency(current.Email),
+		Emergency:    s.oidc != nil && s.oidc.emergency(current),
+		Directory:    s.oidc != nil && s.oidc.directory != "",
 		Switcher:     s.switcher,
 	}
 }
@@ -305,6 +314,11 @@ func (s *adminServer) handleProfile(writer http.ResponseWriter, request *http.Re
 		return
 	}
 
+	if s.oidc != nil && s.oidc.directory != "" && email != current.administrator.Email {
+		writeError(writer, http.StatusForbidden, "the email is managed at the sign-in provider")
+		return
+	}
+
 	if s.oidc != nil && (email != current.administrator.Email || !s.passwordAllowed(current.administrator)) {
 		writeError(writer, http.StatusForbidden, "sign-in is managed by single sign-on")
 		return
@@ -324,8 +338,9 @@ func (s *adminServer) handleProfile(writer http.ResponseWriter, request *http.Re
 		return
 	}
 
+	// 按邮箱找到的须仍是核对过密码的管理员，邮箱可能已由用户目录同步给另一个管理员
 	stored := file.findAdministrator(current.administrator.Email)
-	if stored == nil {
+	if stored == nil || stored.PasswordHash != current.administrator.PasswordHash {
 		writeError(writer, http.StatusUnauthorized, "not signed in")
 		return
 	}

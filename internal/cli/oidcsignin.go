@@ -161,6 +161,12 @@ func (s *adminServer) oidcSession(ctx context.Context, code string, flow oidcFlo
 		return
 	}
 
+	err = s.oidc.syncDirectory(ctx)
+	if err != nil {
+		err = fmt.Errorf("sync the user directory: %w", err)
+		return
+	}
+
 	storeMutex.Lock()
 	defer storeMutex.Unlock()
 
@@ -281,18 +287,13 @@ func localPage(address string) string {
 
 // matchIdentity 返回 OpenID Connect 身份对应的管理员：先找已绑定该身份的，再找邮箱相同且未绑定的并绑定
 func (f *accountFile) matchIdentity(identity oidcIdentity, email string) (matched *administrator, err error) {
-	for index := range f.Administrators {
-		bound := f.Administrators[index].OIDC
-		if bound != nil && *bound == identity {
-			matched = &f.Administrators[index]
-			return
-		}
+	matched = f.findIdentity(identity)
+	if matched != nil {
+		return
 	}
 
-	candidate := f.findAdministrator(email)
-
-	// 忽略大小写后相同而字节数不同的邮箱含形近的 Unicode 字符，不算同一个邮箱
-	if email == "" || candidate == nil || candidate.OIDC != nil || len(candidate.Email) != len(email) {
+	candidate := f.findUnlinked(email)
+	if candidate == nil {
 		err = errNoAdministrator
 		return
 	}

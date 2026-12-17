@@ -10,6 +10,8 @@ export type Session = {
   single_sign_on?: boolean
   // 启用 OpenID Connect 登录后该管理员仍可用密码登录
   emergency?: boolean
+  // 邮箱由提供方的用户目录同步
+  directory?: boolean
   // 外部的应用切换器：脚本地址与自定义元素名
   switcher?: { script: string; element: string }
 }

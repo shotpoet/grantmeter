@@ -186,6 +186,7 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
 | `version` | grantmeter 的版本 |
 | `single_sign_on` | 启用单点登录时为 `true`，否则没有该字段 |
 | `emergency` | 启用单点登录后该管理员仍可用密码登录时为 `true`，否则没有该字段 |
+| `directory` | 邮箱由提供方的[用户目录](../README.zh-CN.md#用户目录)同步时为 `true`，否则没有该字段 |
 | `switcher` | [应用切换器](../README.zh-CN.md#应用切换器)的 `script` 与 `element`，没有配置时没有该字段 |
 
 启用单点登录时：
@@ -200,7 +201,7 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
 | `expired` | 回调与这个浏览器 10 分钟内发起的登录不对应 |
 | `forbidden` | 没有与该身份对应的管理员 |
 | `unavailable` | 无法读取提供方的发现文档或签名公钥 |
-| `failed` | 其他失败，例如 ID Token 没有通过核对 |
+| `failed` | 其他失败，例如 ID Token 没有通过核对或无法读取用户目录 |
 
 没有启用单点登录时，`/api/oidc/login` 与 `/api/oidc/callback` 返回 404。
 
