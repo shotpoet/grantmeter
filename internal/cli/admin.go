@@ -21,7 +21,7 @@ const maxBodyBytes = 1 << 20
 
 // adminServer 是后台管理的 HTTP 服务：登录、管理员资料、账户管理接口、全部账户余额接口与界面的静态文件
 type adminServer struct {
-	cache *statusCache
+	balances *balanceStore
 	// basePath 是后台所在的 URL 路径前缀，在根路径下为空
 	basePath string
 	limiter  *loginLimiter
@@ -43,8 +43,7 @@ type accountView struct {
 	KeyHint string `json:"key_hint"`
 	// Calibrated 表示账户已有校准数据
 	Calibrated bool `json:"calibrated"`
-	*grantmeter.Status
-	Error string `json:"error,omitempty"`
+	balance
 }
 
 // sessionView 是界面看到的当前会话，没有启用 OpenID Connect 登录与应用切换器时只有邮箱与版本
@@ -59,14 +58,14 @@ type sessionView struct {
 }
 
 // newAdminServer 按环境变量确定路径前缀、OpenID Connect 登录与应用切换器，并准备界面的静态文件
-func newAdminServer(cache *statusCache) (server *adminServer, err error) {
+func newAdminServer(balances *balanceStore) (server *adminServer, err error) {
 	basePath := strings.TrimRight(os.Getenv("GRANTMETER_ADMIN_BASE"), "/")
 	if basePath != "" && !strings.HasPrefix(basePath, "/") {
 		basePath = "/" + basePath
 	}
 
 	configured := &adminServer{
-		cache:    cache,
+		balances: balances,
 		basePath: basePath,
 		limiter:  &loginLimiter{attempts: map[string]loginAttempt{}},
 	}
@@ -368,7 +367,7 @@ func (s *adminServer) handleProfile(writer http.ResponseWriter, request *http.Re
 	writeJSON(writer, http.StatusOK, s.sessionView(*stored))
 }
 
-// handleListAccounts 返回全部账户及其额度，各账户的额度同时计算；带 refresh 参数时不用缓存
+// handleListAccounts 返回全部账户及其已保存的额度；带 refresh 参数时同时向 OpenAI 重新获取各账户的额度
 func (s *adminServer) handleListAccounts(writer http.ResponseWriter, request *http.Request, _ session) {
 	file, err := loadAccountFile()
 	if err != nil {
@@ -383,7 +382,7 @@ func (s *adminServer) handleListAccounts(writer http.ResponseWriter, request *ht
 
 	for index, account := range file.Accounts {
 		group.Go(func() {
-			views[index] = s.view(request, account, lookup{modifiedAt: file.modifiedAt, refresh: refresh})
+			views[index] = s.view(request, account, refresh)
 		})
 	}
 
@@ -443,7 +442,7 @@ func (s *adminServer) handleCreateAccount(writer http.ResponseWriter, request *h
 		}
 	}
 
-	writeJSON(writer, http.StatusOK, s.view(request, *account, lookup{refresh: true}))
+	writeJSON(writer, http.StatusOK, s.view(request, *account, true))
 }
 
 // handleUpdateAccount 修改账户的名称，带新的 Admin Key 时一并更换密钥
@@ -491,7 +490,7 @@ func (s *adminServer) handleUpdateAccount(writer http.ResponseWriter, request *h
 		return
 	}
 
-	writeJSON(writer, http.StatusOK, s.view(request, *account, lookup{refresh: true}))
+	writeJSON(writer, http.StatusOK, s.view(request, *account, true))
 }
 
 // handleDeleteAccount 删除账户
@@ -567,7 +566,7 @@ func (s *adminServer) handleSyncAccount(writer http.ResponseWriter, request *htt
 	}
 
 	writeJSON(writer, http.StatusOK, map[string]any{
-		"account":   s.view(request, *account, lookup{refresh: true}),
+		"account":   s.view(request, *account, true),
 		"grants":    count,
 		"page_used": pageUsed,
 	})
@@ -610,14 +609,8 @@ func (s *adminServer) handleStatic(writer http.ResponseWriter, request *http.Req
 	_, _ = writer.Write(s.index)
 }
 
-// lookup 是读取账户额度时的缓存条件：配置文件的修改时间，以及是否跳过缓存
-type lookup struct {
-	modifiedAt time.Time
-	refresh    bool
-}
-
-// view 组装后台看到的账户信息。已校准的账户附带额度，计算失败时附带原因
-func (s *adminServer) view(request *http.Request, account grantmeter.Account, options lookup) (current accountView) {
+// view 组装后台看到的账户信息，已校准的账户附带额度。refresh 为 true 时向 OpenAI 重新获取，否则读取已保存的额度
+func (s *adminServer) view(request *http.Request, account grantmeter.Account, refresh bool) (current accountView) {
 	current = accountView{
 		ID:             account.ID,
 		Name:           account.Name,
@@ -633,18 +626,11 @@ func (s *adminServer) view(request *http.Request, account grantmeter.Account, op
 		return
 	}
 
-	status, err := s.cache.status(
-		request.Context(),
-		account,
-		options.modifiedAt,
-		options.refresh,
-	)
-	if err != nil {
-		current.Error = err.Error()
-		return
+	if refresh {
+		current.balance = s.balances.refresh(request.Context(), account)
+	} else {
+		current.balance = s.balances.balance(request.Context(), account)
 	}
-
-	current.Status = &status
 
 	return
 }

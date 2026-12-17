@@ -18,7 +18,9 @@ FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS build
 
 WORKDIR /src
 
-COPY go.mod ./
+COPY go.mod go.sum ./
+RUN go mod download
+
 COPY *.go ./
 COPY cmd/ cmd/
 COPY internal/ internal/
@@ -39,7 +41,7 @@ FROM gcr.io/distroless/static-debian13:nonroot
 ARG TARGETARCH
 COPY --from=build /out/${TARGETARCH}/grantmeter /grantmeter
 
-# 账户配置文件放在挂载进来的 /data，目录须属于容器用户 65532
+# 账户配置文件与额度数据库放在挂载进来的 /data，目录须属于容器用户 65532
 ENV GRANTMETER_CONFIG=/data/accounts.json
 
 # 2920 是余额接口，2921 是后台管理

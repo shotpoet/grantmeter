@@ -154,7 +154,7 @@ grantmeter remove primary
 
 ## HTTP 服务
 
-`grantmeter serve` 启动两个地址分开的服务：
+`grantmeter serve` 每 60 秒查询全部账户的额度，保存到[额度数据库](#额度数据库)，并启动两个地址分开的服务：
 
 | 服务 | 默认地址 | 环境变量 | 访问方式 |
 | --- | --- | --- | --- |
@@ -288,7 +288,8 @@ https://example.com/grantmeter/api/oidc/callback
 | `overage` | 花费超出本期赠金的部分，由充值余额支付 |
 | `estimated` | `true` 表示本期由校准数据按月推算得出 |
 | `start_day_split` | `true` 表示发放当天的花费按用量比例计入本期 |
-| `error` | 查询失败的原因，失败的账户只有 `id`、`name`、`organization_id` 与 `error` |
+| `updated_at` | 查询到该额度的时刻，只在 HTTP 接口里返回 |
+| `error` | 查询失败的原因。HTTP 接口同时返回上次保存的额度；没有额度的账户只有 `id`、`name`、`organization_id` 与 `error` |
 
 ## 计算口径
 
@@ -326,6 +327,24 @@ https://example.com/grantmeter/api/oidc/callback
   ]
 }
 ```
+
+## 额度数据库
+
+`grantmeter serve` 把每个账户最近一次的额度保存在 `grantmeter.db`，这是配置文件所在目录里的 SQLite 数据库，该目录须可写。后台与 HTTP 接口从中读取额度。在后台点「刷新」、添加或编辑账户以及校准时，立即向 OpenAI 查询。
+
+查询失败时保留上次的额度，并记下原因。额度对应计算它时的组织与校准数据，账户重新校准后重新查询。
+
+`balances` 表每个账户一行：
+
+| 列 | 含义 |
+| --- | --- |
+| `account_id` | 账户 ID |
+| `revision` | 组织 ID 与校准数据的摘要 |
+| `status` | JSON 格式的额度，首次查询成功之前为 `NULL` |
+| `updated_at` | 查询到 `status` 的时刻，Unix 毫秒 |
+| `error` | 最近一次查询失败的原因，成功时为空 |
+
+数据库不含密钥。服务停止时删除它，下次启动会重新创建。
 
 ## 作为 Go 包使用
 

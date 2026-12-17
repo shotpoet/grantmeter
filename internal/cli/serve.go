@@ -9,7 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"sync"
+	"path/filepath"
 	"time"
 
 	"github.com/shotpoet/grantmeter"
@@ -20,9 +20,6 @@ const defaultListen = ":2920"
 
 // defaultAdminListen 是后台管理的默认监听地址
 const defaultAdminListen = ":2921"
-
-// statusLifetime 是一个账户额度结果的缓存时长
-const statusLifetime = time.Minute
 
 // accountHeader 是按账户 ID 指明账户的请求头
 const accountHeader = "Grantmeter-Account"
@@ -54,21 +51,7 @@ type creditGrantItem struct {
 	ExpiresAt   float64 `json:"expires_at"`
 }
 
-// cachedStatus 是缓存里一个账户的额度结果
-type cachedStatus struct {
-	status grantmeter.Status
-	// modifiedAt 是计算时配置文件的修改时间，配置变化后缓存失效
-	modifiedAt time.Time
-	expiresAt  time.Time
-}
-
-// statusCache 缓存各账户的额度结果，余额接口与后台管理共用
-type statusCache struct {
-	mutex   sync.Mutex
-	entries map[string]cachedStatus
-}
-
-// serve 启动余额接口与后台管理两个 HTTP 服务，ctx 结束或任一服务出错时全部停止
+// serve 定时获取各账户的额度，并启动余额接口与后台管理两个 HTTP 服务，ctx 结束或任一服务出错时全部停止
 func serve(ctx context.Context) (err error) {
 	var file *accountFile
 
@@ -82,17 +65,29 @@ func serve(ctx context.Context) (err error) {
 		return
 	}
 
-	cache := &statusCache{entries: map[string]cachedStatus{}}
+	var balances *balanceStore
+
+	balances, err = openBalanceStore(ctx, filepath.Dir(file.path))
+	if err != nil {
+		err = fmt.Errorf("open the balance database: %w", err)
+		return
+	}
+
+	defer func() {
+		_ = balances.database.Close()
+	}()
 
 	var admin *adminServer
 
-	admin, err = newAdminServer(cache)
+	admin, err = newAdminServer(balances)
 	if err != nil {
 		return
 	}
 
+	go balances.run(ctx)
+
 	apiMux := http.NewServeMux()
-	apiMux.HandleFunc("GET /v1/dashboard/billing/credit_grants", cache.handleCreditGrants)
+	apiMux.HandleFunc("GET /v1/dashboard/billing/credit_grants", balances.handleCreditGrants)
 	apiMux.HandleFunc("GET /healthz", func(writer http.ResponseWriter, _ *http.Request) {
 		_, _ = fmt.Fprintln(writer, "ok")
 	})
@@ -132,9 +127,9 @@ func serve(ctx context.Context) (err error) {
 	return
 }
 
-// handleCreditGrants 返回请求头指明的账户的额度，同时带两个请求头时以账户 ID 为准。
+// handleCreditGrants 返回请求头指明的账户已保存的额度，同时带两个请求头时以账户 ID 为准。
 // 配置文件每次请求重新读取，账户的改动不用重启服务
-func (c *statusCache) handleCreditGrants(writer http.ResponseWriter, request *http.Request) {
+func (s *balanceStore) handleCreditGrants(writer http.ResponseWriter, request *http.Request) {
 	accountID := request.Header.Get(accountHeader)
 	organizationID := request.Header.Get(organizationHeader)
 
@@ -164,18 +159,9 @@ func (c *statusCache) handleCreditGrants(writer http.ResponseWriter, request *ht
 		return
 	}
 
-	var status grantmeter.Status
-
-	status, err = c.status(
-		request.Context(),
-		*account,
-		file.modifiedAt,
-		false,
-	)
-	if err != nil {
-		log.Printf("account %s: %v", account.Name, err)
-		writeError(writer, http.StatusBadGateway, err.Error())
-
+	status := s.balance(request.Context(), *account)
+	if status.Status == nil {
+		writeError(writer, http.StatusBadGateway, status.Error)
 		return
 	}
 
@@ -198,40 +184,6 @@ func (c *statusCache) handleCreditGrants(writer http.ResponseWriter, request *ht
 			}},
 		},
 	})
-}
-
-// status 返回账户的额度。缓存有效且不要求刷新时不请求 OpenAI
-func (c *statusCache) status(
-	ctx context.Context,
-	account grantmeter.Account,
-	modifiedAt time.Time,
-	refresh bool,
-) (status grantmeter.Status, err error) {
-	now := time.Now()
-
-	c.mutex.Lock()
-	cached, found := c.entries[account.ID]
-	c.mutex.Unlock()
-
-	if !refresh && found && cached.modifiedAt.Equal(modifiedAt) && now.Before(cached.expiresAt) {
-		status = cached.status
-		return
-	}
-
-	status, err = client.Status(ctx, account, now)
-	if err != nil {
-		return
-	}
-
-	c.mutex.Lock()
-	c.entries[account.ID] = cachedStatus{
-		status:     status,
-		modifiedAt: modifiedAt,
-		expiresAt:  now.Add(statusLifetime),
-	}
-	c.mutex.Unlock()
-
-	return
 }
 
 // checkHealth 请求本机余额接口的健康检查，供容器健康检查使用

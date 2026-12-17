@@ -72,7 +72,7 @@ function Balance({ account }: { account: Account }) {
 }
 
 export function AccountCard({ account, onAction }: { account: Account; onAction: (action: AccountAction, account: Account) => void }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const state = stateOf(account)
 
   return (
@@ -108,7 +108,17 @@ export function AccountCard({ account, onAction }: { account: Account; onAction:
         {account.id}
       </Typography.Text>
       {account.remaining !== undefined ? (
-        <Balance account={account} />
+        <>
+          {account.error && (
+            <Alert
+              type="warning"
+              showIcon
+              title={t('note.updateFailed')}
+              description={<span className="wrap-anywhere">{account.error}</span>}
+            />
+          )}
+          <Balance account={account} />
+        </>
       ) : account.error ? (
         <Alert type="error" showIcon title={<span className="wrap-anywhere">{account.error}</span>} />
       ) : (
@@ -128,6 +138,12 @@ export function AccountCard({ account, onAction }: { account: Account; onAction:
           <dt>{t('card.key')}</dt>
           <dd>{account.key_hint}</dd>
         </div>
+        {account.updated_at && (
+          <div>
+            <dt>{t('card.updated')}</dt>
+            <dd>{formatTime(account.updated_at, language)}</dd>
+          </div>
+        )}
       </dl>
     </OverviewPanel>
   )
