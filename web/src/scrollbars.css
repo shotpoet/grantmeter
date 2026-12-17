@@ -1,7 +1,17 @@
 @layer base {
   /* 滚动条：透明轨道、圆头滑块，颜色随主题变化 */
+  /* 根元素常驻滚动条占位，内容高度变化时页面宽度不变；弹层锁定滚动时由 body 让出同样的宽度 */
   html {
-    scrollbar-gutter: stable;
+    overflow-y: scroll;
+  }
+
+  html:has(style[rc-util-key^='rc-util-locker']),
+  html[style*='scrollbar-gutter'] {
+    overflow-y: hidden;
+
+    body {
+      width: calc(100% - 8px);
+    }
   }
 
   @supports not selector(::-webkit-scrollbar) {

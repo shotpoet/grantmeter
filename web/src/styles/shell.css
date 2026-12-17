@@ -9,7 +9,7 @@
   .admin-shell {
     --rail-width: 244px;
     color: var(--foreground);
-    --inset: clamp(20px, 2.2vw, 40px);
+    --inset: clamp(16px, 1.2vw, 22px);
     display: grid;
     grid-template-columns: var(--rail-width) minmax(0, 1fr);
     min-height: 100dvh;
@@ -29,9 +29,6 @@
   }
   .admin-skip:focus { translate: none; }
   .admin-workspace { min-width: 0; }
-  .admin-workspace:has(.admin-list-layout, .ant-table-wrapper) {
-    --inset: clamp(16px, 1.2vw, 22px);
-  }
   .admin-shell:has(.admin-rag-button[data-docked]) .admin-topbar { padding-inline-end: 54px; }
   .admin-rail {
     position: sticky;
@@ -270,9 +267,7 @@
   .admin-command-path { font-size: 13px; color: var(--text-tertiary); margin-inline-start: auto; }
   .admin-search-dialog [cmdk-empty] { padding: 36px 16px; color: var(--text-secondary); text-align: center; }
 
-  .admin-content { padding: 26px var(--inset, 24px) 96px; min-width: 0; outline: none; }
-  .admin-workspace > .admin-content:has(.admin-list-layout, .ant-table-wrapper) { padding-block-start: 18px; }
-  .admin-page:has(.admin-list-layout) > .admin-page-header { margin-bottom: 14px; }
+  .admin-content { padding: 18px var(--inset, 24px) 96px; min-width: 0; outline: none; }
   .ant-drawer .admin-content {
     --header-height: 0px;
     padding: clamp(16px, 3vw, 24px);
@@ -285,7 +280,7 @@
     gap: 8px;
     min-width: 0;
   }
-  .admin-page-header { justify-content: space-between; margin-bottom: 20px; gap: 14px; }
+  .admin-page-header { justify-content: space-between; min-height: 36px; margin-bottom: 14px; gap: 14px; }
   .admin-title-group { min-width: 0; }
   .admin-title-group h1, .admin-login-box h1 {
     color: var(--heading);
@@ -326,13 +321,10 @@
     .admin-shell { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 767px) {
-    .admin-shell { --inset: 16px; }
-    .admin-workspace:has(.admin-list-layout, .ant-table-wrapper) { --inset: 10px; }
+    .admin-shell { --inset: 10px; }
     .admin-topbar { gap: 4px; padding-inline: 10px; }
     .admin-header-tools { gap: 0; }
-    .admin-content { padding-block-start: 20px; }
     .admin-title-group h1 { font-size: 20px; }
-    .admin-page-header { margin-bottom: 16px; }
     .admin-command-path { display: none; }
     .admin-command-keys { padding-inline: 12px; gap: 7px; }
   }
