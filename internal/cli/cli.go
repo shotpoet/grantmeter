@@ -55,13 +55,12 @@ var Version = "dev"
 
 var client = &grantmeter.Client{}
 
-// report 是一个账户的查询结果，失败时只有名称与原因
+// report 是一个账户的额度，从未成功获取时只有账户信息与原因
 type report struct {
 	ID             string `json:"id"`
 	Name           string `json:"name"`
 	OrganizationID string `json:"organization_id"`
-	*grantmeter.Status
-	Error string `json:"error,omitempty"`
+	balance
 }
 
 // Run 按第一个参数分发子命令，不是子命令时按 status 处理

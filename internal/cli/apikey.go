@@ -9,10 +9,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
-
-	"github.com/shotpoet/grantmeter"
 )
 
 // apiKeyPrefix 是 Admin API Key 的前缀，apiKeyBytes 是前缀之后随机部分的字节数
@@ -90,17 +87,16 @@ func (s *adminServer) handleBalances(writer http.ResponseWriter, request *http.R
 		return
 	}
 
-	reports := make([]report, len(file.Accounts))
+	reports := make([]report, 0, len(file.Accounts))
 
-	var group sync.WaitGroup
-
-	for index, account := range file.Accounts {
-		group.Go(func() {
-			reports[index] = s.report(request, account, file.modifiedAt)
+	for _, account := range file.Accounts {
+		reports = append(reports, report{
+			ID:             account.ID,
+			Name:           account.Name,
+			OrganizationID: account.OrganizationID,
+			balance:        s.balances.balance(request.Context(), account),
 		})
 	}
-
-	group.Wait()
 
 	summary := balanceSummary{Object: "balance_summary", Accounts: reports}
 
@@ -117,28 +113,6 @@ func (s *adminServer) handleBalances(writer http.ResponseWriter, request *http.R
 
 	writer.Header().Set("Cache-Control", "no-store")
 	writeJSON(writer, http.StatusOK, summary)
-}
-
-// report 读取一个账户的额度，失败原因记入 Error
-func (s *adminServer) report(request *http.Request, account grantmeter.Account, modifiedAt time.Time) (current report) {
-	current.ID = account.ID
-	current.Name = account.Name
-	current.OrganizationID = account.OrganizationID
-
-	status, err := s.cache.status(
-		request.Context(),
-		account,
-		modifiedAt,
-		false,
-	)
-	if err != nil {
-		current.Error = err.Error()
-		return
-	}
-
-	current.Status = &status
-
-	return
 }
 
 // handleShowAPIKey 返回当前 Admin API Key 的信息，没有生成过时 api_key 为 null

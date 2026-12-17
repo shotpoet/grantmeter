@@ -63,6 +63,7 @@ jobs:
           git clean -ffdx -e /web/node_modules/
           {
             echo "GOCACHE=$RUNNER_TOOL_CACHE/go-build"
+            echo "GOMODCACHE=$RUNNER_TOOL_CACHE/go-mod"
             echo "PNPM_HOME=$RUNNER_TOOL_CACHE/pnpm"
             echo "npm_config_cache=$RUNNER_TOOL_CACHE/npm"
             echo "DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/docker.XXXXXX")"

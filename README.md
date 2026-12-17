@@ -154,7 +154,7 @@ Terminal output shows times in the local time zone with the offset. JSON times a
 
 ## HTTP service
 
-`grantmeter serve` starts two listeners with separate addresses:
+`grantmeter serve` queries the balance of every account every 60 seconds, stores it in the [balance database](#balance-database) and starts two listeners with separate addresses:
 
 | Listener | Default address | Variable | Access |
 | --- | --- | --- | --- |
@@ -288,7 +288,8 @@ After sign-in the dashboard loads the script once and places the element in the 
 | `overage` | Spend beyond the current grant, paid from purchased credits |
 | `estimated` | `true` when the current cycle is extrapolated from the calibration data |
 | `start_day_split` | `true` when the spend of the issue day was split by usage |
-| `error` | Why the query failed; a failed account has only `id`, `name`, `organization_id` and `error` |
+| `updated_at` | When the balance was queried. Only in the HTTP APIs |
+| `error` | Why the query failed. The HTTP APIs return it next to the last stored balance; without a balance, an account has only `id`, `name`, `organization_id` and `error` |
 
 ## How the numbers are computed
 
@@ -326,6 +327,24 @@ Accounts are stored in `~/.config/grantmeter/accounts.json`; set `GRANTMETER_CON
   ]
 }
 ```
+
+## Balance database
+
+`grantmeter serve` stores the latest balance of every account in `grantmeter.db`, a SQLite database in the directory of the accounts file. The directory must be writable. The dashboard and the HTTP APIs read balances from it. Refresh in the dashboard, adding or editing an account and calibrating it query OpenAI right away.
+
+When a query fails, the last balance stays, together with the reason. A balance belongs to the organization and the calibration data it was computed from, so a recalibrated account is queried again.
+
+The `balances` table has one row per account:
+
+| Column | Meaning |
+| --- | --- |
+| `account_id` | Account ID |
+| `revision` | Hash of the organization ID and the calibration data |
+| `status` | Balance as JSON, or `NULL` before the first successful query |
+| `updated_at` | When `status` was queried, in Unix milliseconds |
+| `error` | Why the latest query failed, empty when it succeeded |
+
+The database holds no keys. If it is deleted while the service is stopped, it is created again at the next start.
 
 ## Use as a Go package
 

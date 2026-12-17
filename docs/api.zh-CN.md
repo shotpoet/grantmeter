@@ -73,7 +73,7 @@ curl -H 'Grantmeter-Account: gm_abcdefghij234567klmn' http://grantmeter:2920/v1/
 | `grants.data[0].effective_at` | 本期赠金的发放时刻 |
 | `grants.data[0].expires_at` | 本期赠金的过期时刻，也是下一笔的发放时刻 |
 
-每个账户的结果缓存 1 分钟。账户的改动不用重启服务即可生效。
+余额取自每 60 秒更新一次的[额度数据库](../README.zh-CN.md#额度数据库)，更新失败时返回上次的余额。账户的改动不用重启服务即可生效。
 
 错误响应的结构为 `{ "error": { "message": "..." } }`：
 
@@ -82,7 +82,7 @@ curl -H 'Grantmeter-Account: gm_abcdefghij234567klmn' http://grantmeter:2920/v1/
 | 400 | 两个请求头都没有带 |
 | 404 | 请求头没有对应的账户 |
 | 500 | 账户配置文件无法读取 |
-| 502 | 无法算出余额：请求 OpenAI 失败，或账户尚未校准 |
+| 502 | 账户没有已保存的余额：尚未成功请求过 OpenAI、账户没有校准，或额度数据库不可用 |
 
 ### 健康检查
 
@@ -133,7 +133,8 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
       "remaining": 103.5818,
       "overage": 0,
       "estimated": false,
-      "start_day_split": true
+      "start_day_split": true,
+      "updated_at": "2026-12-10T08:00:00Z"
     }
   ]
 }
@@ -146,7 +147,7 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
 | `total_available` | 各账户本期剩余之和 |
 | `accounts` | 全部账户，字段见 [JSON 字段](../README.zh-CN.md#json-字段) |
 
-无法算出余额的账户只有 `id`、`name`、`organization_id` 与 `error`，不计入合计。每个账户的结果缓存 1 分钟。
+余额取自[额度数据库](../README.zh-CN.md#额度数据库)。账户最近一次更新失败时，除上次的余额外还带有原因 `error`。没有已保存余额的账户只有 `id`、`name`、`organization_id` 与 `error`，不计入合计。
 
 | 状态码 | 原因 |
 | --- | --- |
@@ -168,7 +169,7 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
 | `GET /api/oidc/callback` | | 在提供方登记的回调地址，完成登录并跳转到后台 |
 | `GET /api/session` | | 当前登录的管理员 |
 | `PUT /api/profile` | `email`、`current_password`、`new_password`（留空则不改密码） | 修改管理员资料 |
-| `GET /api/accounts` | | `accounts`：全部账户及其余额。带 `?refresh=1` 时不用缓存 |
+| `GET /api/accounts` | | `accounts`：全部账户及其已保存的余额。带 `?refresh=1` 时先向 OpenAI 重新查询 |
 | `POST /api/accounts` | `name`、`admin_key`、`response`（选填，同 `sync`） | 添加账户并返回它，含新生成的 `id`；带 `response` 时一并校准 |
 | `PUT /api/accounts/{id}` | `name`、`admin_key`（留空则保留密钥） | 修改账户 |
 | `DELETE /api/accounts/{id}` | | 删除账户 |
@@ -203,4 +204,4 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
 
 没有启用单点登录时，`/api/oidc/login` 与 `/api/oidc/callback` 返回 404。
 
-账户包含 `id`、`name`、`organization_id`、`key_hint`（Admin Key 末四位）与 `calibrated`。已校准的账户另有 [JSON 字段](../README.zh-CN.md#json-字段) 里的额度字段，无法算出余额时为 `error`。
+账户包含 `id`、`name`、`organization_id`、`key_hint`（Admin Key 末四位）与 `calibrated`。已校准的账户另有 [JSON 字段](../README.zh-CN.md#json-字段) 里的额度字段，最近一次更新失败时带有 `error`。

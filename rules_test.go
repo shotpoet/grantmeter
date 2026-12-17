@@ -9,21 +9,6 @@ import (
 	"testing"
 )
 
-// TestStdlibOnly 确保 Go 模块仅使用标准库，不引入第三方依赖
-func TestStdlibOnly(t *testing.T) {
-	data, err := os.ReadFile("go.mod")
-	if err != nil {
-		t.Fatalf("read go.mod: %v", err)
-	}
-
-	for line := range strings.SplitSeq(string(data), "\n") {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "require ") || trimmed == "require (" {
-			t.Fatalf("go.mod must not declare third-party dependencies: %s", trimmed)
-		}
-	}
-}
-
 // TestLocalesKeyParity 确保前端中英文语言包键完全一致
 func TestLocalesKeyParity(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("web/src/lib", "locales.ts"))

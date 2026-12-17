@@ -35,10 +35,8 @@ type administrator struct {
 
 // accountFile 是保存全部账户与后台管理员的配置文件
 type accountFile struct {
-	path string
-	// modifiedAt 是读取时文件的修改时间，文件不存在时为零值
-	modifiedAt time.Time
-	Accounts   []grantmeter.Account `json:"accounts"`
+	path     string
+	Accounts []grantmeter.Account `json:"accounts"`
 	// Administrators 是可以登录后台的管理员
 	Administrators []administrator `json:"administrators,omitempty"`
 	// SessionSecret 是后台登录凭证的签名密钥
@@ -64,23 +62,14 @@ func loadAccountFile() (file *accountFile, err error) {
 
 	file = &accountFile{path: path}
 
-	var info os.FileInfo
+	var content []byte
 
-	info, err = os.Stat(path)
+	content, err = os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		err = nil
 		return
 	}
 
-	if err != nil {
-		return
-	}
-
-	file.modifiedAt = info.ModTime()
-
-	var content []byte
-
-	content, err = os.ReadFile(path)
 	if err != nil {
 		return
 	}

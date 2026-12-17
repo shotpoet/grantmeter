@@ -73,10 +73,11 @@ export default function Accounts() {
   const [{ type, account }, setDialog] = useState<Dialog>({})
   const close = () => setDialog({ account })
 
-  const accounts = useQuery({ queryKey, queryFn: () => fetchAccounts(false) })
+  // 服务端每分钟获取一次额度，页面按相同间隔读取
+  const accounts = useQuery({ queryKey, queryFn: () => fetchAccounts(false), refetchInterval: 60_000 })
   const list = accounts.data
 
-  // 手动刷新时跳过服务端的缓存，重新向 OpenAI 读取
+  // 手动刷新时由服务端重新向 OpenAI 获取
   const refresh = useMutation({
     mutationFn: () => fetchAccounts(true),
     onSuccess: (data) => client.setQueryData(queryKey, data),

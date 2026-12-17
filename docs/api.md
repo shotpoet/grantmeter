@@ -73,7 +73,7 @@ The response has the shape of OpenAI's credit grants response. Amounts are in US
 | `grants.data[0].effective_at` | Issue time of the current grant |
 | `grants.data[0].expires_at` | Expiry time of the current grant, also the issue time of the next one |
 
-Results are cached for one minute per account. Changes to accounts take effect without a restart.
+Balances come from the [balance database](../README.md#balance-database), which is updated every 60 seconds. When an update fails, the last balance is returned. Changes to accounts take effect without a restart.
 
 Errors have the shape `{ "error": { "message": "..." } }`:
 
@@ -82,7 +82,7 @@ Errors have the shape `{ "error": { "message": "..." } }`:
 | 400 | Neither header was sent |
 | 404 | No account matches the header |
 | 500 | The accounts file is unreadable |
-| 502 | The balance could not be computed: a request to OpenAI failed or the account is not calibrated |
+| 502 | No balance is stored for the account: no request to OpenAI has succeeded yet, the account is not calibrated or the balance database is unavailable |
 
 ### Health check
 
@@ -133,7 +133,8 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
       "remaining": 103.5818,
       "overage": 0,
       "estimated": false,
-      "start_day_split": true
+      "start_day_split": true,
+      "updated_at": "2026-12-10T08:00:00Z"
     }
   ]
 }
@@ -146,7 +147,7 @@ curl -H 'Authorization: Bearer grantmeter-admin-...' https://example.com/grantme
 | `total_available` | Sum of what remains |
 | `accounts` | Every account, with the fields listed under [JSON fields](../README.md#json-fields) |
 
-An account whose balance cannot be computed has only `id`, `name`, `organization_id` and `error`, and is left out of the totals. Results are cached for one minute per account.
+Balances come from the [balance database](../README.md#balance-database). When the latest update of an account failed, `error` has the reason next to the last balance. An account without a stored balance has only `id`, `name`, `organization_id` and `error`, and is left out of the totals.
 
 | Status | Cause |
 | --- | --- |
@@ -168,7 +169,7 @@ Signing in sets a session cookie, which every endpoint except sign-in, sign-out,
 | `GET /api/oidc/callback` | | The redirect URL registered at the provider. Signs in and redirects to the dashboard |
 | `GET /api/session` | | The signed-in administrator |
 | `PUT /api/profile` | `email`, `current_password`, `new_password` (empty keeps the password) | Updates the administrator |
-| `GET /api/accounts` | | `accounts`: every account with its balance. `?refresh=1` skips the cache |
+| `GET /api/accounts` | | `accounts`: every account with its stored balance. `?refresh=1` queries OpenAI first |
 | `POST /api/accounts` | `name`, `admin_key`, `response` (optional, as for `sync`) | Adds an account, calibrated when `response` is given, and returns it with its new `id` |
 | `PUT /api/accounts/{id}` | `name`, `admin_key` (empty keeps the key) | Updates the account |
 | `DELETE /api/accounts/{id}` | | Removes the account |
@@ -203,4 +204,4 @@ While single sign-on is on:
 
 The `/api/oidc/login` and `/api/oidc/callback` endpoints answer 404 when single sign-on is off.
 
-An account has `id`, `name`, `organization_id`, `key_hint` (last four characters of the Admin Key) and `calibrated`. A calibrated account also has the balance fields listed under [JSON fields](../README.md#json-fields), or `error` when the balance could not be computed.
+An account has `id`, `name`, `organization_id`, `key_hint` (last four characters of the Admin Key) and `calibrated`. A calibrated account also has the balance fields listed under [JSON fields](../README.md#json-fields), and `error` when the latest update failed.

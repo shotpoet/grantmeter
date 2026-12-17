@@ -84,6 +84,7 @@ const en = {
   'card.overage': 'Overage',
   'card.organization': 'Organization',
   'card.key': 'Admin Key ending in',
+  'card.updated': 'Updated',
 
   'badge.calibrated': 'Calibrated',
   'badge.estimated': 'Estimated',
@@ -93,6 +94,7 @@ const en = {
 
   'note.estimated': 'This cycle is extrapolated from the last calibration. Calibrate again for exact values.',
   'note.notCalibrated': 'Calibrate this account with the Credit grants response to see its balance.',
+  'note.updateFailed': 'The latest update failed',
 
   'menu.calibrate': 'Calibrate',
   'menu.edit': 'Edit',
@@ -283,6 +285,7 @@ const zh: Record<MessageKey, string> = {
   'card.overage': '超出赠金',
   'card.organization': '组织',
   'card.key': 'Admin Key 末四位',
+  'card.updated': '更新时间',
 
   'badge.calibrated': '已校准',
   'badge.estimated': '推算',
@@ -292,6 +295,7 @@ const zh: Record<MessageKey, string> = {
 
   'note.estimated': '本期由上次校准按月推算，重新校准后换成精确值。',
   'note.notCalibrated': '用 Credit grants 的响应校准后显示余额。',
+  'note.updateFailed': '最近一次更新失败',
 
   'menu.calibrate': '校准',
   'menu.edit': '编辑',

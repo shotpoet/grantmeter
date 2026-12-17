@@ -19,7 +19,7 @@ export type OIDC = {
   name: string
 }
 
-// 一个 OpenAI 账户及其当前赠金周期的额度，未校准或计算失败时没有额度字段
+// 一个 OpenAI 账户及其当前赠金周期的额度，未校准或从未成功获取时没有额度字段
 export type Account = {
   id: string
   name: string
@@ -36,6 +36,9 @@ export type Account = {
   overage?: number
   estimated?: boolean
   start_day_split?: boolean
+  // 获取以上额度的时刻
+  updated_at?: string
+  // 最近一次获取失败的原因
   error?: string
 }
 
