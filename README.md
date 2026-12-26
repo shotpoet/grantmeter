@@ -407,4 +407,4 @@ status, err := client.Status(ctx, grantmeter.Account{
 
 ## License
 
-[MIT](LICENSE)
+Copyright (c) 2026 ShotPoet. Grantmeter is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).

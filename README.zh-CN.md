@@ -407,4 +407,4 @@ status, err := client.Status(ctx, grantmeter.Account{
 
 ## 许可证
 
-[MIT](LICENSE)
+版权所有 © 2026 ShotPoet。Grantmeter 采用 [GNU Affero 通用公共许可证第 3 版](LICENSE)（仅限第 3 版，`AGPL-3.0-only`）。
