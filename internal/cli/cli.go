@@ -293,17 +293,12 @@ func resetAdministrator(ctx context.Context, file *accountFile, args []string) (
 			return
 		}
 
-		var created bool
-
-		file, created, err = provider.admit(ctx, args[0])
+		file, err = provider.admit(ctx, args[0])
 		if err != nil {
 			return
 		}
 
-		if created {
-			action = "Created"
-		}
-
+		action = "Created"
 		current = file.findAdministrator(args[0])
 	}
 

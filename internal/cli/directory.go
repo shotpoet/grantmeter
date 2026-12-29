@@ -83,9 +83,8 @@ func (p *oidcProvider) syncDirectory(ctx context.Context) (err error) {
 	return
 }
 
-// admit 用最新的用户目录更新管理员，返回尚未保存的配置。该邮箱还没有管理员时新建并绑定，
-// 邮箱须属于目录中可以登录的账户
-func (p *oidcProvider) admit(ctx context.Context, email string) (file *accountFile, created bool, err error) {
+// admit 用最新的用户目录更新管理员，返回尚未保存的配置。没有该邮箱的管理员时返回 errNotInDirectory
+func (p *oidcProvider) admit(ctx context.Context, email string) (file *accountFile, err error) {
 	var users []directoryUser
 
 	users, err = p.loadDirectory(ctx)
@@ -100,24 +99,9 @@ func (p *oidcProvider) admit(ctx context.Context, email string) (file *accountFi
 
 	file.applyDirectory(p.issuer, users)
 
-	if file.findAdministrator(email) != nil {
-		return
+	if file.findAdministrator(email) == nil {
+		err = errNotInDirectory
 	}
-
-	for _, user := range users {
-		if user.Enabled && sameEmail(user.Email, email) {
-			file.Administrators = append(file.Administrators, administrator{
-				Email:        user.Email,
-				PasswordHash: unusablePasswordHash,
-				OIDC:         &oidcIdentity{Issuer: p.issuer, Subject: user.Subject},
-			})
-			created = true
-
-			return
-		}
-	}
-
-	err = errNotInDirectory
 
 	return
 }
@@ -218,14 +202,14 @@ func (f *accountFile) applyDirectory(issuer string, users []directoryUser) (chan
 }
 
 // applyDirectoryUser 更新目录中一个账户对应的管理员：绑定邮箱相同且未绑定的管理员，并写入当前的邮箱。
-// 所有者没有对应的管理员时新建，并固定排在第一个；其他账户没有对应的管理员时忽略
+// 所有者固定排在第一个。没有对应的管理员时，为所有者与可以登录的账户新建，不带密码，不能登录的账户忽略
 func (f *accountFile) applyDirectoryUser(identity oidcIdentity, user directoryUser) {
 	current := f.findIdentity(identity)
 	if current == nil {
 		current = f.findUnlinked(user.Email)
 	}
 
-	if current == nil && !user.Owner {
+	if current == nil && !user.Owner && (!user.Enabled || user.Email == "") {
 		return
 	}
 
@@ -237,7 +221,7 @@ func (f *accountFile) applyDirectoryUser(identity oidcIdentity, user directoryUs
 
 	if current == nil {
 		if user.Email == "" {
-			log.Printf("oidc: no administrator was created for the owner, subject %q", identity.Subject)
+			log.Printf("oidc: no administrator was created for subject %q", identity.Subject)
 			return
 		}
 
